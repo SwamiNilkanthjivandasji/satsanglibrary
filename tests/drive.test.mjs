@@ -72,6 +72,15 @@ test('another device downloads notes; tombstones prevent offline copies resurrec
   await second.sync(); assert.equal(second.items.length, 0);
   assert.equal(second.records[0].deleted, true);
 });
+test('after browser data is cleared, reconnecting restores notes previously synced to the same Google account', async () => {
+  const env = environment();
+  const original = new DriveHighlights({ clientId: 'test', cache: cacheStore(), request: env.request });
+  await original.put(note()); await original.connect();
+  localStorage.setItem('sp.google.profile', '');
+  const fresh = new DriveHighlights({ clientId: 'test', cache: cacheStore(), request: env.request });
+  await fresh.ready; assert.equal(fresh.items.length, 0);
+  await fresh.connect(); assert.equal(fresh.items[0].id, 'note-one');
+});
 test('failed uploads retain the local record and report failure instead of successful sync', async () => {
   const env = environment(); let fail = false;
   const drive = new DriveHighlights({ clientId: 'test', cache: cacheStore(), request: (url, options) => fail && options?.method === 'POST' ? Promise.resolve(new Response('', { status: 503 })) : env.request(url, options) });

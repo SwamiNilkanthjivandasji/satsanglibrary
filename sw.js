@@ -6,7 +6,7 @@
  *    સ્થાનિક ભુજમંદિર હરિ ફોન્ટ PRECACHE માં પણ છે જેથી ઓફલાઇન ઉપલબ્ધ રહે.
  * CACHE_VERSION બદલવાથી જૂની cache સાફ થાય. ફાઇલ યાદી બદલાય તો PRECACHE પણ સુધારવી.
  */
-const CACHE_VERSION = 'v7';
+const CACHE_VERSION = 'v9';
 const SHELL_CACHE = `satsang-shell-${CACHE_VERSION}`;
 const FONT_CACHE = `satsang-fonts-${CACHE_VERSION}`;
 const NETWORK_TIMEOUT_MS = 4000;
@@ -78,11 +78,11 @@ function networkFirst(request, cacheName) {
     }, NETWORK_TIMEOUT_MS);
 
     fetch(request)
-      .then((res) => {
+      .then(async (res) => {
         clearTimeout(timer);
         if (res && res.ok) {
           const copy = res.clone();
-          caches.open(cacheName).then((c) => c.put(request, copy));
+          await caches.open(cacheName).then((c) => c.put(request, copy)).catch(() => {});
         }
         if (!settled) {
           settled = true;
@@ -105,8 +105,8 @@ function staleWhileRevalidate(request, cacheName) {
   return caches.open(cacheName).then((cache) =>
     caches.match(request).then((hit) => {
       const network = fetch(request)
-        .then((res) => {
-          if (res && (res.ok || res.type === 'opaque')) cache.put(request, res.clone());
+        .then(async (res) => {
+          if (res && (res.ok || res.type === 'opaque')) await cache.put(request, res.clone()).catch(() => {});
           return res;
         })
         .catch(() => hit);

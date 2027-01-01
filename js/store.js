@@ -50,10 +50,20 @@ export async function set(key, value) {
   }
 }
 
-export async function requestPersistence() {
-  try {
-    if (navigator.storage && navigator.storage.persist) await navigator.storage.persist();
-  } catch (_) {
-    /* અવગણો */
-  }
+let persistencePromise;
+export function requestPersistence() {
+  if (!persistencePromise) persistencePromise = (async () => {
+    try {
+      if (await navigator.storage?.persisted?.()) return true;
+      return !!(await navigator.storage?.persist?.());
+    } catch { return false; }
+  })();
+  return persistencePromise;
+}
+
+export async function offlineAvailability() {
+  const list = await get('list');
+  const books = Array.isArray(list) ? list : [];
+  const saved = await Promise.all(books.map((book) => get(`book:${book.file}`)));
+  return { total: books.length, saved: saved.filter((entry) => entry?.xml).length };
 }

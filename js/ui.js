@@ -1,6 +1,7 @@
 // શુદ્ધ રેન્ડર ફંક્શન: ડેટા -> HTML string. કોઈ global state નહીં.
 import { esc } from './util.js';
 import { toBlocks } from './parser.js';
+import { CONFIG } from './config.js';
 
 const icon = (name, cls = '') => `<svg class="icon ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const gujaratiOrder = new Intl.Collator('gu', { sensitivity: 'base', numeric: true });
@@ -238,9 +239,7 @@ export function readerView({ book, chapterIndex, subIndex, prefs, highlight }) {
     ? blocks
         .map((b) => {
           const idAttr = b.id ? ` data-id="${esc(b.id)}"` : '';
-          return b.kind === 'highlight'
-            ? `<div class="shloka"${idAttr}>${markHtml(b.text, highlight)}</div>`
-            : `<p${idAttr}>${markHtml(b.text, highlight)}</p>`;
+          return `<p${idAttr}>${markHtml(b.text, highlight)}</p>`;
         })
         .join('')
     : `<p class="muted center">આ પ્રકરણમાં કોઈ લખાણ ઉપલબ્ધ નથી.</p>`;
@@ -254,12 +253,12 @@ export function readerView({ book, chapterIndex, subIndex, prefs, highlight }) {
         <div class="reading-settings__size">
           <label for="reader-font-size">અક્ષરનું કદ</label>
           <div class="stepper" role="group" aria-label="અક્ષરનું કદ">
-            <button type="button" data-action="font-smaller" aria-label="અક્ષર નાના કરો" ${prefs.fontSize <= 22 ? 'disabled' : ''}>−</button>
+            <button type="button" data-action="font-smaller" aria-label="અક્ષર નાના કરો" ${prefs.fontSize <= CONFIG.font.min ? 'disabled' : ''}>−</button>
             <output class="stepper__value" data-role="font-size" for="reader-font-size">${prefs.fontSize}</output>
-            <button type="button" data-action="font-bigger" aria-label="અક્ષર મોટા કરો" ${prefs.fontSize >= 42 ? 'disabled' : ''}>+</button>
+            <button type="button" data-action="font-bigger" aria-label="અક્ષર મોટા કરો" ${prefs.fontSize >= CONFIG.font.max ? 'disabled' : ''}>+</button>
           </div>
         </div>
-        <input id="reader-font-size" class="reading-settings__range" type="range" min="22" max="42" step="2" value="${prefs.fontSize}" aria-label="અક્ષરનું કદ">
+        <input id="reader-font-size" class="reading-settings__range" type="range" min="${CONFIG.font.min}" max="${CONFIG.font.max}" step="${CONFIG.font.step}" value="${prefs.fontSize}" aria-label="અક્ષરનું કદ">
         <div class="reading-settings__spacing"><label for="reader-line-height">લીટીઓ વચ્ચે જગ્યા</label><select id="reader-line-height"><option value="1.35" ${prefs.lineHeight === 1.35 ? 'selected' : ''}>ઓછી</option><option value="1.5" ${prefs.lineHeight === 1.5 ? 'selected' : ''}>સામાન્ય</option><option value="1.7" ${prefs.lineHeight === 1.7 ? 'selected' : ''}>વધુ</option></select></div>
         <div class="reading-settings__themes" role="group" aria-label="વાંચનનો રંગ">
           <button type="button" data-theme-btn="light" aria-pressed="${prefs.theme === 'light'}">${icon('sun')}સફેદ</button>

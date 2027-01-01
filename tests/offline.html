@@ -1,0 +1,28 @@
+<!doctype html><html lang="gu"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline checks</title><body><h1>Offline checks</h1><pre id="result">Running…</pre><script type="module">
+import * as store from '../js/store.js';
+import { BookLoader } from '../js/loader.js';
+import { DriveHighlights } from '../js/drive.js';
+const output = document.querySelector('#result'), results = [];
+const assert = (condition, label) => { if (!condition) throw new Error(label); results.push(`PASS: ${label}`); output.textContent = results.join('\n'); };
+try {
+ let reachable = false;
+ try { await fetch('../index.html', { method:'POST', cache:'no-store' }); reachable = true; } catch {}
+ results.push(`Network server reachable: ${reachable ? 'yes' : 'no'}`);
+ assert(!!navigator.serviceWorker.controller,'service worker controls this page');
+ const available = await store.offlineAvailability();
+ assert(available.total === 7 && available.saved === 7,'all seven XML books are in IndexedDB');
+ const list = await store.get('list'); const books = list.map(x=>({...x}));
+ const loader = new BookLoader(books); loader.start(); await loader.hydrated;
+ assert(books.every(x=>x.loaded && x.saved && x.chapters.length > 0),'every saved book parses and opens from the local database');
+ const shell = await fetch('../index.html');
+ assert(shell.ok && (await shell.text()).includes('id="view"'),'app shell is available through the service worker');
+ const font = await fetch('../fonts/Bhujmandir_Hari.ttf');
+ assert(font.ok && (await font.arrayBuffer()).byteLength > 80000,'Gujarati font is available offline');
+ const drive = new DriveHighlights({ clientId:'' }); await drive.ready;
+ await drive.put({id:'offline-verification',key:'test',route:'#/b/test/0',quote:'લખાણ',start:0,end:5,note:'Offline persistence check',color:'yellow'});
+ const reloaded = new DriveHighlights({clientId:''}); await reloaded.ready;
+ assert(reloaded.items.some(x=>x.id==='offline-verification'),'highlight persists across a fresh store instance without Google');
+ results.push(reachable ? 'ONLINE PREPARATION COMPLETE — stop the isolated preview server, then reload this page.' : 'ALL OFFLINE CHECKS PASSED WITH SERVER STOPPED.');
+ output.textContent = results.join('\n');
+} catch(error) { output.textContent = results.join('\n')+'\nFAIL: '+error.message; }
+</script></body></html>

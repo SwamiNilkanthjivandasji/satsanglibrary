@@ -1,6 +1,7 @@
 import { esc } from './util.js';
 import { DriveHighlights } from './drive.js';
 import { locateAnnotation } from './annotation-data.js';
+import { offlineAvailability, requestPersistence } from './store.js';
 
 export function paintHighlights(body, records) {
   if (!body) return;
@@ -67,6 +68,7 @@ export function initHighlights({ getContext, toast }) {
   async function save(item) {
     try {
       await drive.put(item);
+      requestPersistence();
       window.getSelection()?.removeAllRanges(); draft = null; toolbar.hidden = true;
       paint(); toast(drive.connected ? 'હાઇલાઇટ સેવ થયું · Drive sync ચાલુ છે' : 'હાઇલાઇટ આ ઉપકરણમાં સેવ થયું');
       return true;
@@ -97,6 +99,9 @@ export function initHighlights({ getContext, toast }) {
     if (event.target.closest('[data-action="show-highlights"]')) {
       document.querySelector('.reading-settings')?.removeAttribute('open');
       await drive.ready; updateList(); listDialog.showModal();
+      offlineAvailability().then(({ saved, total }) => {
+        document.querySelector('#offline-status').textContent = total ? `આ ઉપકરણમાં ${saved}/${total} પુસ્તકો ઓફલાઇન ઉપલબ્ધ છે.` : 'ઓફલાઇન વાંચવા માટે પુસ્તકો એક વખત લોડ થવા દો.';
+      });
     }
     const editId = event.target.closest('[data-note-edit], [data-note-id]');
     if (editId && window.getSelection()?.isCollapsed) {
@@ -126,11 +131,6 @@ export function initHighlights({ getContext, toast }) {
     work.catch((error) => { document.querySelector('#drive-status').textContent = error.message; toast(error.message); });
   });
   document.querySelector('#drive-disconnect').addEventListener('click', () => drive.disconnect().catch((error) => toast(error.message)));
-  document.querySelector('#highlight-export').addEventListener('click', () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify({ version: 1, highlights: drive.records }, null, 2)], { type: 'application/json' }));
-    const link = document.createElement('a'); link.href = url; link.download = 'satsang-highlights.json'; link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  });
   function focusMark() {
     if (!pendingFocus) return;
     const mark = [...document.querySelectorAll('[data-note-id]')].find((el) => el.dataset.noteId === pendingFocus);

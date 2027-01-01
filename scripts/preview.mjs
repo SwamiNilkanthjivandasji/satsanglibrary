@@ -12,4 +12,4 @@ createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': `${types[extname(file)] || 'application/octet-stream'}${/\.(html|css|js|json|xml|svg)$/.test(file) ? '; charset=utf-8' : ''}` });
     res.end(data);
   } catch { res.writeHead(404).end('Not found'); }
-}).listen(4173, '127.0.0.1', () => console.log('Preview: http://127.0.0.1:4173'));
+}).listen(Number(process.env.SATSANG_PREVIEW_PORT) || 4173, '127.0.0.1', function () { console.log(`Preview: http://127.0.0.1:${this.address().port}`); });

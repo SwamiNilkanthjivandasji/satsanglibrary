@@ -48,7 +48,7 @@ const state = {
   searchToken: null,
   prefs: {
     theme: storage.get('sp.theme', 'sepia'),
-    fontSize: Math.min(CONFIG.font.max, Math.max(CONFIG.font.min, Number(storage.get('sp.fs', window.innerWidth < 640 ? CONFIG.font.mobileDefault : CONFIG.font.desktopDefault)) || CONFIG.font.mobileDefault)),
+    fontSize: Math.min(CONFIG.font.max, Math.max(CONFIG.font.min, Number(storage.get('sp.fs.v2', CONFIG.font.mobileDefault)) || CONFIG.font.mobileDefault)),
     lineHeight: [1.35, 1.5, 1.7].includes(Number(storage.get('sp.lh.v2', 1.5))) ? Number(storage.get('sp.lh.v2', 1.5)) : 1.5,
   },
 };
@@ -74,8 +74,8 @@ function applyTheme(theme) {
 }
 
 /* ---------- routing ---------- */
-function parseRoute() {
-  const raw = location.hash.replace(/^#/, '') || '/';
+function parseRoute(hash = location.hash) {
+  const raw = hash.replace(/^#/, '') || '/';
   const [path, qs] = raw.split('?');
   let seg;
   try {
@@ -109,7 +109,14 @@ const highlights = initHighlights({
     } : null;
   },
 });
-initReaderSwipe();
+const readerSwipe = initReaderSwipe({
+  getPreview: (to) => {
+    const route = parseRoute(to);
+    const book = state.books.find((item) => item.key === route.key);
+    if (!book?.loaded || route.c === null) return '';
+    return ui.readerView({ book, chapterIndex: route.c, subIndex: route.s, prefs: state.prefs, highlight: '' }).html;
+  },
+});
 
 function render({ scroll = true } = {}) {
   const route = parseRoute();
@@ -224,6 +231,7 @@ function render({ scroll = true } = {}) {
       target.classList.add('is-flash');
     }
   }
+  readerSwipe.rendered();
 }
 
 /* ---------- બુક યાદી (books.json) ---------- */
@@ -358,7 +366,7 @@ function syncSearchInput() {
 function setFontSize(next) {
   const { min, max } = CONFIG.font;
   state.prefs.fontSize = Math.min(max, Math.max(min, next));
-  storage.set('sp.fs', state.prefs.fontSize);
+  storage.set('sp.fs.v2', state.prefs.fontSize);
   const body = $('#reader-body');
   if (body) body.style.fontSize = `${state.prefs.fontSize}px`;
   document.querySelectorAll('[data-role="font-size"]').forEach((el) => {

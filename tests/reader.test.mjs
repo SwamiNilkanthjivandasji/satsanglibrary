@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { indexTitle, readerView } from '../js/ui.js';
-import { swipeDirection } from '../js/swipe.js';
+import { swipeDirection, pageTurnTransform } from '../js/swipe.js';
+import { CONFIG } from '../js/config.js';
 import { mergeAnnotations, locateAnnotation } from '../js/annotation-data.js';
 
 test('index strips only a leading printed number, including Gujarati and mixed digits', () => {
@@ -14,6 +15,20 @@ test('horizontal swipes navigate; scroll, long-press, selection and pinch do not
   assert.equal(swipeDirection(swipe), 'next');
   assert.equal(swipeDirection({ ...swipe, dx: 120 }), 'prev');
   for (const change of [{ dy: 100 }, { dx: 60 }, { elapsed: 900 }, { elapsed: 10 }, { selected: true }, { fingers: 2 }]) assert.equal(swipeDirection({ ...swipe, ...change }), null);
+});
+test('book page turns fold in opposite directions and clamp gesture progress', () => {
+  assert.equal(pageTurnTransform('next', 1), 'rotateY(-155deg)');
+  assert.equal(pageTurnTransform('prev', 1), 'rotateY(155deg)');
+  assert.equal(pageTurnTransform('next', -1), 'rotateY(0deg)');
+  assert.equal(pageTurnTransform('next', 5), pageTurnTransform('next', 1));
+});
+test('reader defaults are 20px and final verse paragraphs render without boxes', () => {
+  assert.equal(CONFIG.font.mobileDefault, 20); assert.equal(CONFIG.font.desktopDefault, 20);
+  const sample = { key: 'sample', title: 'પુસ્તક', chapters: [{ title: 'પ્રકરણ', content: 'પ્રથમ ફકરો\nઇતિ વચનામૃતમ્ ।। ૧ ।।', hasSubChapters: false }] };
+  const html = readerView({ book: sample, chapterIndex: 0, subIndex: null, prefs: { fontSize: 20, lineHeight: 1.5 } }).html;
+  assert.match(html, /font-size:20px/);
+  assert.match(html, /<p>ઇતિ વચનામૃતમ્ ।। ૧ ।।<\/p>/);
+  assert.doesNotMatch(html, /class="shloka"/);
 });
 const book = { key: 'sample', title: 'પુસ્તક', chapters: [
   { title: 'અ', hasSubChapters: true, subChapters: [{ title: 'એક', content: 'લખાણ' }, { title: 'બે', content: 'લખાણ' }] },

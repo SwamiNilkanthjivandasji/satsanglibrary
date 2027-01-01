@@ -141,7 +141,7 @@ export class DriveHighlights {
         await Promise.all(files.slice(i, i + 5).map(async (file) => {
           const data = await (await call(`${API}/${encodeURIComponent(file.id)}?alt=media`)).json();
           const item = validAnnotation(data);
-          if (!item || item.id !== file.appProperties?.annotationId) throw new Error('Drive હાઇલાઇટ વાંચી શકાઈ નહીં. JSON બેકઅપ તપાસો.');
+          if (!item || item.id !== file.appProperties?.annotationId) throw new Error('Driveની એક હાઇલાઇટ વાંચી શકાઈ નહીં. સ્થાનિક નોંધો સુરક્ષિત છે; ફરી sync કરો.');
           remote.push(item);
           const current = byId.get(item.id);
           if (!current || current.item.updatedAt < item.updatedAt) byId.set(item.id, { fileId: file.id, item });
