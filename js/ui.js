@@ -57,15 +57,16 @@ function countsLabel(book) {
 }
 
 export function bookCard(book) {
+  const cover = `books/covers/${encodeURIComponent(book.file.replace(/\.xml$/i, ''))}.svg`;
   return `
     <article class="book-card" data-file="${esc(book.file)}">
       <a class="book-card__main" href="${href(book.key)}">
-        <div class="book-cover" aria-hidden="true"><span class="book-cover__spine"></span>${icon('book')}</div>
+        <div class="book-cover"><img src="${esc(cover)}" alt="${esc(book.title)} — પુસ્તકનું મુખપૃષ્ઠ" width="360" height="500" decoding="async"><span class="book-cover__spine" aria-hidden="true"></span></div>
         <div class="book-card__text">
           <h3 class="book-card__title">${esc(book.title)}</h3>
           <p class="book-card__meta">${esc(countsLabel(book))}</p>
         </div>
-        ${icon('chevron-right', 'book-card__go')}
+        <span class="book-card__read">વાંચન શરૂ કરો ${icon('chevron-right')}</span>
       </a>
       <div class="book-card__foot">${statusChip(book)}</div>
     </article>`;
@@ -87,10 +88,16 @@ function resumeBanner(last, books) {
 
 export function booksView({ books, listState, query, last }) {
   const head = (count) => `
-    <div class="page-head">
+    <section class="library-intro" aria-labelledby="library-title">
+      <span class="library-intro__eyebrow">શ્રી સ્વામિનારાયણ સંપ્રદાય</span>
+      <h1 id="library-title">સત્સંગનું સાહિત્ય,<br>આત્માનો પ્રકાશ.</h1>
+      <p>પવિત્ર ગ્રંથોના વાંચનથી સત્સંગની એક નવી સફર શરૂ કરો.</p>
+      <span class="library-intro__ornament" aria-hidden="true">✧</span>
+    </section>
+    <div class="page-head library-heading">
       <div>
         <h2 class="page-head__title">ગ્રંથો અને પુસ્તકો</h2>
-        <p class="page-head__sub">વાંચવા માટે પુસ્તક પસંદ કરો</p>
+        <p class="page-head__sub">તમારું મનગમતું પુસ્તક પસંદ કરો અને વાંચનનો આનંદ માણો</p>
       </div>
       ${count === null ? '' : `<span class="pill">કુલ ${count} પુસ્તકો</span>`}
     </div>`;
@@ -110,12 +117,12 @@ export function booksView({ books, listState, query, last }) {
 
   const q = query.toLowerCase();
   const shown = books.filter(
-    (b) => !q || b.title.toLowerCase().includes(q) || b.chapters.some((c) => c.title.toLowerCase().includes(q)),
+    (b) => !q || b.title.toLowerCase().includes(q) || b.chapters?.some((c) => c.title.toLowerCase().includes(q)),
   );
   if (shown.length === 0) {
     return `${head(0)}<div class="panel panel--center">${icon('search', 'panel__icon')}<p class="panel__title">કોઈ પુસ્તક મળ્યું નથી</p><p class="panel__text">અન્ય શબ્દ લખીને ફરી શોધો</p></div>`;
   }
-  return `${head(shown.length)}${query ? '' : resumeBanner(last, books)}<div class="book-grid" id="books-grid">${shown.map(bookCard).join('')}</div>`;
+  return `${head(shown.length)}${query ? '' : resumeBanner(last, books)}<section class="bookshelf" aria-label="પુસ્તકોની શેલ્ફ"><div class="book-grid" id="books-grid">${shown.map(bookCard).join('')}</div></section><p class="library-note">${icon('book-open')} એક પુસ્તક, અનેક પ્રેરણાઓ.</p>`;
 }
 
 /* ---------- પુસ્તક ખૂલતી વખતે (હજી લોડ નથી) ---------- */

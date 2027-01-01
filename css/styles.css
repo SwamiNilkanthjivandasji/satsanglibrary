@@ -576,92 +576,195 @@ button {
   color: var(--accent-text);
 }
 
-/* ---------- બુક કાર્ડ ---------- */
+/* ---------- પ્રકાશિત પુસ્તક શેલ્ફ ---------- */
+.library-intro {
+  position: relative;
+  padding: 2.8rem 1rem 2.6rem;
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 15%, #eac78d26, transparent 68%);
+}
+.library-intro__eyebrow {
+  color: var(--accent-text);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+}
+.library-intro h1 {
+  font-family: var(--font-serif);
+  font-size: clamp(2rem, 4vw, 3.25rem);
+  font-weight: 600;
+  line-height: 1.5;
+  margin: 0.6rem 0 0.65rem;
+}
+.library-intro p { color: var(--text-2); font-size: 0.875rem; line-height: 1.9; }
+.library-intro__ornament { display: block; color: #aa803e; font-size: 1.8rem; margin-top: 1rem; }
+.library-heading { padding-inline: 0.25rem; }
+.bookshelf {
+  --shelf-height: 410px;
+  position: relative;
+  padding: 0 2rem;
+  border: 10px solid #63442f;
+  border-top-width: 14px;
+  border-radius: 10px;
+  background: #38281f;
+  box-shadow: 0 16px 34px #281a1226, inset 0 0 40px #130a0899;
+  overflow: hidden;
+}
 .book-grid {
   display: grid;
-  gap: 0.9rem;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  column-gap: 2rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: var(--shelf-height, 410px);
+}
+.bookshelf {
+  background:
+    repeating-linear-gradient(to bottom, #38281f 0, #38281f calc(var(--shelf-height) - 146px), #b38250 calc(var(--shelf-height) - 145px), #825637 calc(var(--shelf-height) - 138px), #4e3020 calc(var(--shelf-height) - 130px), #261c16 calc(var(--shelf-height) - 123px), #30231d calc(var(--shelf-height) - 1px), #170e0a var(--shelf-height));
+}
+.bookshelf::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(to bottom, #ffdd9b9c 0, #ffd18238 3px, transparent 42px, transparent var(--shelf-height)),
+    repeating-linear-gradient(92deg, #e4b07c05 0 2px, transparent 2px 13px);
+}
+.bookshelf::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 12px 0 20px #1d100a55, inset -12px 0 20px #1d100a55;
 }
 .book-card {
+  position: relative;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 1rem;
-  box-shadow: var(--shadow);
-  overflow: hidden;
-  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 30px 0 41px;
+  isolation: isolate;
 }
-.book-card:hover {
-  border-color: var(--accent);
+.book-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 -2rem 30px;
+  background: radial-gradient(ellipse at 50% 0, #ffe6b466, #e9ae4520 35%, transparent 72%);
+  z-index: -1;
+  pointer-events: none;
 }
 .book-card__main {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 0.9rem;
-  padding: 1rem 1rem 0.8rem;
+  gap: 0;
+  width: 100%;
+  text-align: center;
+  border-radius: 3px;
 }
-.book-card__main:active {
-  transform: scale(0.99);
+.book-card__main:focus-visible {
+  outline-color: #ffe1a5;
+  outline-offset: 6px;
 }
 .book-cover {
   position: relative;
-  width: 3.25rem;
-  height: 4.4rem;
+  width: min(100% - 12px, 174px);
+  aspect-ratio: 360 / 500;
   flex: none;
-  display: grid;
-  place-items: center;
-  border-radius: 0.5rem 0.75rem 0.75rem 0.5rem;
-  color: #fff;
-  background: linear-gradient(135deg, #b45309, #d97706);
-  box-shadow: 0 3px 8px rgba(120, 53, 15, 0.3);
+  border-radius: 3px 6px 5px 2px;
+  background: #5d3c28;
+  box-shadow: 7px 6px 0 -2px #e4d5b6, 9px 6px 0 -1px #6d482f, 13px 13px 15px #160b09b3;
+  transform: perspective(850px) rotateY(-9deg);
+  transition: transform 0.25s, filter 0.25s, box-shadow 0.25s;
 }
-.book-cover .icon {
-  width: 1.4rem;
-  height: 1.4rem;
+.book-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+.book-card__main:hover .book-cover,
+.book-card__main:focus-visible .book-cover {
+  transform: perspective(850px) rotateY(-3deg) translateY(-7px);
+  filter: brightness(1.12);
+  box-shadow: 7px 6px 0 -2px #e4d5b6, 9px 6px 0 -1px #6d482f, 15px 20px 20px #160b09b3;
 }
 .book-cover__spine {
   position: absolute;
-  inset: 0 auto 0 0;
-  width: 0.45rem;
-  border-radius: 0.5rem 0 0 0.5rem;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.25), rgba(0, 0, 0, 0.18));
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(110deg, #fff1ce20, transparent 40%, #00000012);
+  box-shadow: inset 1px 1px 1px #ffe4a733;
+  pointer-events: none;
 }
 .book-card__text {
-  flex: 1;
   min-width: 0;
+  width: 100%;
+  margin-top: 17px;
 }
 .book-card__title {
   font-family: var(--font-serif);
-  font-size: 1.05rem;
-  font-weight: 700;
-  line-height: 1.4;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  color: #ffebc6;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.6;
+  white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
 }
 .book-card__meta {
-  margin-top: 0.2rem;
-  font-size: 0.75rem;
-  color: var(--text-2);
+  margin-top: 3px;
+  font-size: 0.6875rem;
+  color: #d9c2a4;
 }
-.book-card__go {
-  color: var(--text-2);
-  transition: transform 0.15s, color 0.15s;
+.book-card__read {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  margin-top: 7px;
+  font-size: 0.65rem;
+  color: #efc382;
 }
-.book-card:hover .book-card__go {
-  color: var(--accent-text);
-  transform: translateX(3px);
-}
+.book-card__read .icon { width: 0.8rem; height: 0.8rem; }
 .book-card__foot {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  justify-content: center;
+  gap: 0.15rem;
   flex-wrap: wrap;
-  min-height: 2.5rem;
-  padding: 0.5rem 1rem 0.75rem;
-  border-top: 1px solid var(--border);
+  min-height: 22px;
+  margin-top: 5px;
+}
+.book-card__foot .chip { font-size: 0.6rem; padding: 2px 6px; }
+.book-card__foot .chip--ok { color: #d1e0bb; background: #b4d39c14; }
+.book-card__foot .chip--muted,
+.book-card__foot .chip--busy { color: #ebd3aa; background: #ffdf9e12; }
+.book-card__foot .chip--error { color: #ffb9a7; background: #e5634520; }
+.book-card__foot .link-btn { color: #ffd694; font-size: 0.65rem; }
+.library-note { display: flex; justify-content: center; align-items: center; gap: 0.5rem; color: var(--text-2); font-size: 0.8rem; padding: 1rem; }
+@media (max-width: 1000px) {
+  .book-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .bookshelf { --shelf-height: 390px; padding-inline: 1.25rem; border-width: 7px; }
+  .book-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.5rem; }
+  .book-cover { width: min(100% - 12px, 158px); }
+  .library-intro { padding-block: 1.75rem; }
+  .library-heading { align-items: flex-start; }
+  .library-heading .page-head__sub { max-width: 17rem; line-height: 1.8; }
+}
+@media (max-width: 420px) {
+  .bookshelf { --shelf-height: 350px; padding-inline: 0.8rem; }
+  .book-grid { column-gap: 1.15rem; }
+  .book-card { padding-bottom: 39px; }
+  .book-card__title { font-size: 0.78rem; }
+  .library-intro p { font-size: 0.8rem; }
+  .library-heading .pill { font-size: 0.65rem; }
+}
+@media (max-width: 340px) {
+  .bookshelf { --shelf-height: 330px; }
+  .book-card__meta { font-size: 0.6rem; }
 }
 
 /* ---------- યાદી ---------- */
