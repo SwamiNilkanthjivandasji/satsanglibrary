@@ -5,6 +5,8 @@ import { BookLoader } from './loader.js';
 import * as ui from './ui.js';
 import { initPwa } from './pwa.js';
 import { runSearch, MIN_LENGTH } from './search.js';
+import { initHighlights } from './highlights.js';
+import { initReaderSwipe } from './swipe.js';
 
 const $ = (sel) => document.querySelector(sel);
 const viewEl = $('#view');
@@ -47,7 +49,7 @@ const state = {
   prefs: {
     theme: storage.get('sp.theme', 'sepia'),
     fontSize: Math.min(CONFIG.font.max, Math.max(CONFIG.font.min, Number(storage.get('sp.fs', window.innerWidth < 640 ? CONFIG.font.mobileDefault : CONFIG.font.desktopDefault)) || CONFIG.font.mobileDefault)),
-    lineHeight: [1.7, 1.9, 2.2].includes(Number(storage.get('sp.lh', 1.9))) ? Number(storage.get('sp.lh', 1.9)) : 1.9,
+    lineHeight: [1.35, 1.5, 1.7].includes(Number(storage.get('sp.lh.v2', 1.5))) ? Number(storage.get('sp.lh.v2', 1.5)) : 1.5,
   },
 };
 
@@ -95,6 +97,19 @@ function parseRoute() {
 
 let lastRouteSig = '';
 let lastReaderKey = '';
+const highlights = initHighlights({
+  toast,
+  getContext: () => {
+    const route = parseRoute();
+    const last = readLast();
+    return document.body.classList.contains('reader-open') && last ? {
+      key: JSON.stringify([route.key, route.c, route.s]),
+      route: ui.href(route.key, route.c, route.s),
+      bookTitle: last.bookTitle, title: last.title,
+    } : null;
+  },
+});
+initReaderSwipe();
 
 function render({ scroll = true } = {}) {
   const route = parseRoute();
@@ -193,6 +208,7 @@ function render({ scroll = true } = {}) {
     }
   }
   lastReaderKey = readerKey;
+  highlights.attach();
 
   // શોધમાંથી આવ્યા હોઈએ તો પહેલા મળેલા શબ્દ પર લઈ જાઓ
   if (readerOpen && route.h && !route.p && !route.resume) {
@@ -421,7 +437,7 @@ document.addEventListener('input', (e) => {
 document.addEventListener('change', (e) => {
   if (e.target.id !== 'reader-line-height') return;
   state.prefs.lineHeight = Number(e.target.value);
-  storage.set('sp.lh', state.prefs.lineHeight);
+  storage.set('sp.lh.v2', state.prefs.lineHeight);
   const body = $('#reader-body');
   if (body) body.style.lineHeight = state.prefs.lineHeight;
 });

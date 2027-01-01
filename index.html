@@ -28,6 +28,7 @@
     <defs>
       <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></symbol>
       <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></symbol>
+      <symbol id="i-highlight" viewBox="0 0 24 24"><path d="m14 3 7 7-10 10H4v-7L14 3ZM11 6l7 7M3 22h18M4 16l4 4"/></symbol>
       <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol>
       <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
       <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
@@ -55,10 +56,11 @@
   <header class="app-header">
     <div class="container app-header__row">
       <a class="brand" href="#/" aria-label="સત્સંગ પુસ્તકાલય, મુખ્ય પાનું">
-        <span class="brand__mark"><svg class="icon" aria-hidden="true"><use href="#i-book-open"/></svg></span>
+        <span class="brand__mark"><img src="icons/icon.svg" alt="" width="45" height="45"></span>
         <span class="brand__name">સત્સંગ પુસ્તકાલય</span>
       </a>
       <div class="app-header__tools">
+        <button class="icon-btn icon-btn--sm" type="button" data-action="show-highlights" aria-label="મારા હાઇલાઇટ્સ" title="મારા હાઇલાઇટ્સ"><svg class="icon" aria-hidden="true"><use href="#i-highlight"/></svg></button>
         <span id="offline-badge" class="chip chip--muted" hidden>ઓફલાઇન</span>
         <button id="btn-install" class="btn btn--soft btn--sm" type="button" hidden>
           <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>એપ ઇન્સ્ટોલ</span>
@@ -111,6 +113,30 @@
     <button class="btn btn--primary btn--block" type="button" data-close>સમજાઈ ગયું</button>
   </dialog>
 
+  <div id="selection-tools" class="selection-tools" role="toolbar" aria-label="પસંદ કરેલા લખાણને હાઇલાઇટ કરો" hidden>
+    <button type="button" class="highlight-swatch highlight-swatch--yellow" data-highlight-color="yellow" aria-label="પીળું હાઇલાઇટ કરો" title="પીળું"></button>
+    <button type="button" class="highlight-swatch highlight-swatch--green" data-highlight-color="green" aria-label="લીલું હાઇલાઇટ કરો" title="લીલું"></button>
+    <button type="button" class="highlight-swatch highlight-swatch--pink" data-highlight-color="pink" aria-label="ગુલાબી હાઇલાઇટ કરો" title="ગુલાબી"></button>
+    <button type="button" data-highlight-note>નોંધ ઉમેરો</button>
+  </div>
+  <dialog id="highlights-dialog" class="notes-dialog" aria-labelledby="highlights-title">
+    <header class="notes-dialog__head"><h2 id="highlights-title">મારા હાઇલાઇટ્સ</h2><button type="button" data-close-highlights aria-label="બંધ કરો">×</button></header>
+    <section class="drive-account" aria-label="Google Drive સાથે સેવ કરો">
+      <p id="drive-status" role="status"></p>
+      <div class="drive-account__actions"><button id="drive-connect" class="btn btn--primary" type="button">Google સાથે જોડાઓ</button><button id="drive-disconnect" class="btn" type="button" hidden>લોગઆઉટ</button></div>
+      <p class="drive-account__help">જોડાયા પછી તમારી નોંધો તમારા પોતાના Google Driveમાં ખાનગી રીતે સેવ થશે. <a href="privacy.html" target="_blank" rel="noopener">ગોપનીયતા</a></p>
+    </section>
+    <div id="highlight-list"></div>
+    <button id="highlight-export" class="btn" type="button">JSON બેકઅપ ડાઉનલોડ કરો</button>
+  </dialog>
+  <dialog id="highlight-editor" class="notes-dialog" aria-labelledby="highlight-editor-title">
+    <header class="notes-dialog__head"><h2 id="highlight-editor-title">હાઇલાઇટ અને નોંધ</h2><button type="button" data-close-editor aria-label="બંધ કરો">×</button></header>
+    <blockquote id="highlight-quote"></blockquote>
+    <fieldset class="highlight-colors"><legend>હાઇલાઇટનો રંગ</legend><label><input type="radio" name="highlight-color" value="yellow" checked>પીળો</label><label><input type="radio" name="highlight-color" value="green">લીલો</label><label><input type="radio" name="highlight-color" value="pink">ગુલાબી</label></fieldset>
+    <label for="highlight-note">તમારી નોંધ</label><textarea id="highlight-note" rows="4" maxlength="2000" placeholder="અહીં તમારી નોંધ લખો…"></textarea>
+    <p id="highlight-error" role="alert"></p>
+    <div class="notes-dialog__actions"><button id="highlight-save" class="btn btn--primary" type="button">સેવ કરો</button><button id="highlight-delete" class="btn" type="button" hidden>હાઇલાઇટ દૂર કરો</button></div>
+  </dialog>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

@@ -1,0 +1,35 @@
+<!doctype html><html><meta charset="utf-8"><title>Highlight DOM checks</title><body><h1>Highlight DOM checks</h1><pre id="result">Running…</pre><div id="fixture"></div><script type="module">
+import { paintHighlights } from '../js/highlights.js';
+import { initReaderSwipe } from '../js/swipe.js';
+const result = document.querySelector('#result'), fixture = document.querySelector('#fixture');
+const checks = [];
+const assert = (condition, text) => { if (!condition) throw new Error(text); checks.push(`PASS: ${text}`); };
+try {
+ fixture.innerHTML = '<p>આ પ્રથમ <mark>લખાણ</mark> છે.</p><p>આ બીજું લખાણ છે.</p>';
+ const text = fixture.textContent;
+ const item = { id:'test-id', start: 3, end: 23, quote:text.slice(3,23), color:'yellow', updatedAt:10 };
+ paintHighlights(fixture,[item]);
+ assert(fixture.textContent === text,'painting preserves all Gujarati text');
+ assert(fixture.querySelectorAll('[data-note-id]').length > 1,'selection spans text nodes and paragraphs');
+ assert([...fixture.querySelectorAll('[data-note-id]')].map(x=>x.textContent).join('') === item.quote,'all selected characters are highlighted once');
+ paintHighlights(fixture,[{...item,color:'green'}]);
+ assert(fixture.textContent === text,'repainting preserves text');
+ assert(!fixture.querySelector('.user-highlight--yellow'),'editing removes previous colour');
+ paintHighlights(fixture,[]);
+ assert(!fixture.querySelector('[data-note-id]'),'deleting restores original text');
+ assert(fixture.querySelector('mark')?.textContent === 'લખાણ','search highlights survive repaint/delete');
+ fixture.innerHTML = '<div class="reader" data-next="#swipe-next" data-prev="#swipe-prev"><p>વાંચવાનું લખાણ</p></div>';
+ initReaderSwipe();
+ const target = fixture.querySelector('p');
+ function touch(type, x, y) { const event = new Event(type,{bubbles:true}); Object.defineProperty(event,'touches',{value:type==='touchend'?[]:[{clientX:x,clientY:y}]}); Object.defineProperty(event,'changedTouches',{value:[{clientX:x,clientY:y}]}); target.dispatchEvent(event); }
+ touch('touchstart',200,100); await new Promise(r=>setTimeout(r,45));
+ const next = new Promise(r=>window.addEventListener('hashchange',r,{once:true})); touch('touchend',60,110); await next;
+ assert(location.hash==='#swipe-next','reader touch listeners navigate to the next item');
+ touch('touchstart',60,100); await new Promise(r=>setTimeout(r,45));
+ const prev = new Promise(r=>window.addEventListener('hashchange',r,{once:true})); touch('touchend',200,110); await prev;
+ assert(location.hash==='#swipe-prev','reader touch listeners navigate to the previous item');
+ touch('touchstart',200,100); await new Promise(r=>setTimeout(r,45)); touch('touchend',80,240);
+ assert(location.hash==='#swipe-prev','vertical scrolling does not turn pages');
+ result.textContent=checks.join('\n')+'\nAll DOM checks passed.';
+} catch(error) {result.textContent=checks.join('\n')+'\nFAIL: '+error.message;}
+</script></body></html>

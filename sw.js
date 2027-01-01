@@ -6,7 +6,7 @@
  *    સ્થાનિક ભુજમંદિર હરિ ફોન્ટ PRECACHE માં પણ છે જેથી ઓફલાઇન ઉપલબ્ધ રહે.
  * CACHE_VERSION બદલવાથી જૂની cache સાફ થાય. ફાઇલ યાદી બદલાય તો PRECACHE પણ સુધારવી.
  */
-const CACHE_VERSION = 'v6';
+const CACHE_VERSION = 'v7';
 const SHELL_CACHE = `satsang-shell-${CACHE_VERSION}`;
 const FONT_CACHE = `satsang-fonts-${CACHE_VERSION}`;
 const NETWORK_TIMEOUT_MS = 4000;
@@ -27,9 +27,15 @@ const PRECACHE = [
   'js/search.js',
   'js/ui.js',
   'js/pwa.js',
+  'js/annotation-data.js',
+  'js/drive.js',
+  'js/highlights.js',
+  'js/swipe.js',
+  'privacy.html',
   'icons/icon.svg',
   'icons/icon-192.png',
   'icons/icon-512.png',
+  'icons/maskable-512.png',
   'icons/apple-touch-icon.png',
   'books/covers/અક્ષરાનંદ_સ્વામીની_વાતો.svg',
   'books/covers/વચનામૃત.svg',

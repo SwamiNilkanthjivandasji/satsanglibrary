@@ -5,6 +5,8 @@ import { toBlocks } from './parser.js';
 const icon = (name, cls = '') => `<svg class="icon ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const gujaratiOrder = new Intl.Collator('gu', { sensitivity: 'base', numeric: true });
 const gujaratiNumber = new Intl.NumberFormat('gu', { useGrouping: false });
+// XML titles sometimes already include their printed number. The index has its own column.
+export const indexTitle = (title) => String(title).replace(/^\s*[0-9૦-૯]+\s*(?:[.)।:：\-–—]\s*|\s+)/u, '').trim();
 
 export const href = (key, c, s) =>
   `#/b/${encodeURIComponent(key)}${c !== null && c !== undefined ? `/${c}` : ''}${s !== null && s !== undefined ? `/${s}` : ''}`;
@@ -150,7 +152,7 @@ export function chaptersView({ book, query }) {
         <a class="list-item" href="${href(book.key, idx)}">
           <span class="list-item__num">${gujaratiNumber.format(idx + 1)}</span>
           <span class="list-item__body">
-            <span class="list-item__title">${esc(chap.title)}</span>
+            <span class="list-item__title">${esc(indexTitle(chap.title))}</span>
           </span>
           ${icon('chevron-right', 'list-item__go')}
         </a>`;
@@ -172,7 +174,7 @@ export function subChaptersView({ book, chapterIndex, query }) {
       ({ sub, idx }) => `
         <a class="list-item" href="${href(book.key, chapterIndex, idx)}">
           <span class="list-item__num">${gujaratiNumber.format(idx + 1)}</span>
-          <span class="list-item__body"><span class="list-item__title list-item__title--sm">${esc(sub.title)}</span></span>
+          <span class="list-item__body"><span class="list-item__title list-item__title--sm">${esc(indexTitle(sub.title))}</span></span>
           ${icon('chevron-right', 'list-item__go')}
         </a>`,
     )
@@ -258,13 +260,14 @@ export function readerView({ book, chapterIndex, subIndex, prefs, highlight }) {
           </div>
         </div>
         <input id="reader-font-size" class="reading-settings__range" type="range" min="22" max="42" step="2" value="${prefs.fontSize}" aria-label="અક્ષરનું કદ">
-        <div class="reading-settings__spacing"><label for="reader-line-height">લીટીઓ વચ્ચે જગ્યા</label><select id="reader-line-height"><option value="1.7" ${prefs.lineHeight === 1.7 ? 'selected' : ''}>ઓછી</option><option value="1.9" ${prefs.lineHeight === 1.9 ? 'selected' : ''}>સામાન્ય</option><option value="2.2" ${prefs.lineHeight === 2.2 ? 'selected' : ''}>વધુ</option></select></div>
+        <div class="reading-settings__spacing"><label for="reader-line-height">લીટીઓ વચ્ચે જગ્યા</label><select id="reader-line-height"><option value="1.35" ${prefs.lineHeight === 1.35 ? 'selected' : ''}>ઓછી</option><option value="1.5" ${prefs.lineHeight === 1.5 ? 'selected' : ''}>સામાન્ય</option><option value="1.7" ${prefs.lineHeight === 1.7 ? 'selected' : ''}>વધુ</option></select></div>
         <div class="reading-settings__themes" role="group" aria-label="વાંચનનો રંગ">
           <button type="button" data-theme-btn="light" aria-pressed="${prefs.theme === 'light'}">${icon('sun')}સફેદ</button>
           <button type="button" data-theme-btn="sepia" aria-pressed="${prefs.theme === 'sepia'}">${icon('coffee')}સેપિયા</button>
           <button type="button" data-theme-btn="dark" aria-pressed="${prefs.theme === 'dark'}">${icon('moon')}ડાર્ક</button>
         </div>
         <button class="reading-settings__copy" type="button" data-action="copy">${icon('copy')}લખાણ કોપી કરો</button>
+        <button class="reading-settings__copy" type="button" data-action="show-highlights">${icon('highlight')}મારા હાઇલાઇટ્સ અને Google Drive</button>
       </div>
     </details>`;
 
@@ -284,10 +287,11 @@ export function readerView({ book, chapterIndex, subIndex, prefs, highlight }) {
   return {
     title,
     html: `
-      <div class="reader">
+      <div class="reader" data-prev="${esc(prev?.to || '')}" data-next="${esc(next?.to || '')}">
         <div class="reader__toolbar">
           <a class="reader__back" href="${backHref}" aria-label="${backText}" title="${backText}">${icon('arrow-left')}</a>
           <a class="reader__book" href="${href(book.key)}">${esc(book.title)}</a>
+          <button class="reader__notes" type="button" data-action="show-highlights" aria-label="મારા હાઇલાઇટ્સ" title="મારા હાઇલાઇટ્સ">${icon('highlight')}</button>
           <div class="reader__controls">${controls()}</div>
         </div>
         <article class="paper">
