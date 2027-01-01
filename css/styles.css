@@ -586,7 +586,7 @@ button {
 
 /* ---------- પ્રકાશિત પુસ્તક શેલ્ફ ---------- */
 .bookshelf {
-  --shelf-height: 410px;
+  --shelf-height: 300px;
   position: relative;
   padding: 0 2rem;
   border: 10px solid #63442f;
@@ -600,11 +600,11 @@ button {
   display: grid;
   column-gap: 2rem;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-auto-rows: var(--shelf-height, 410px);
+  grid-auto-rows: var(--shelf-height, 300px);
 }
 .bookshelf {
   background:
-    repeating-linear-gradient(to bottom, #38281f 0, #38281f calc(var(--shelf-height) - 146px), #b38250 calc(var(--shelf-height) - 145px), #825637 calc(var(--shelf-height) - 138px), #4e3020 calc(var(--shelf-height) - 130px), #261c16 calc(var(--shelf-height) - 123px), #30231d calc(var(--shelf-height) - 1px), #170e0a var(--shelf-height));
+    repeating-linear-gradient(to bottom, #38281f 0, #38281f calc(var(--shelf-height) - 27px), #b38250 calc(var(--shelf-height) - 26px), #825637 calc(var(--shelf-height) - 19px), #4e3020 calc(var(--shelf-height) - 11px), #170e0a var(--shelf-height));
 }
 .bookshelf::before {
   content: '';
@@ -629,7 +629,7 @@ button {
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  padding: 30px 0 41px;
+  padding: 24px 0 30px;
   isolation: isolate;
 }
 .book-card::before {
@@ -685,67 +685,20 @@ button {
   box-shadow: inset 1px 1px 1px #ffe4a733;
   pointer-events: none;
 }
-.book-card__text {
-  min-width: 0;
-  width: 100%;
-  margin-top: 17px;
-}
-.book-card__title {
-  font-family: var(--font-serif);
-  color: #ffebc6;
-  font-size: 0.9rem;
-  font-weight: 500;
-  line-height: 1.6;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.book-card__meta {
-  margin-top: 3px;
-  font-size: 0.6875rem;
-  color: #d9c2a4;
-}
-.book-card__read {
-  display: flex;
-  align-items: center;
-  gap: 0.2rem;
-  margin-top: 7px;
-  font-size: 0.65rem;
-  color: #efc382;
-}
-.book-card__read .icon { width: 0.8rem; height: 0.8rem; }
-.book-card__foot {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.15rem;
-  flex-wrap: wrap;
-  min-height: 22px;
-  margin-top: 5px;
-}
-.book-card__foot .chip { font-size: 0.6rem; padding: 2px 6px; }
-.book-card__foot .chip--ok { color: #d1e0bb; background: #b4d39c14; }
-.book-card__foot .chip--muted,
-.book-card__foot .chip--busy { color: #ebd3aa; background: #ffdf9e12; }
-.book-card__foot .chip--error { color: #ffb9a7; background: #e5634520; }
-.book-card__foot .link-btn { color: #ffd694; font-size: 0.65rem; }
 @media (max-width: 1000px) {
   .book-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 700px) {
-  .bookshelf { --shelf-height: 390px; padding-inline: 1.25rem; border-width: 7px; }
+  .bookshelf { --shelf-height: 280px; padding-inline: 1.25rem; border-width: 7px; }
   .book-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.5rem; }
   .book-cover { width: min(100% - 12px, 158px); }
 }
 @media (max-width: 420px) {
-  .bookshelf { --shelf-height: 350px; padding-inline: 0.8rem; }
+  .bookshelf { --shelf-height: 250px; padding-inline: 0.8rem; }
   .book-grid { column-gap: 1.15rem; }
-  .book-card { padding-bottom: 39px; }
-  .book-card__title { font-size: 0.78rem; }
 }
 @media (max-width: 340px) {
-  .bookshelf { --shelf-height: 330px; }
-  .book-card__meta { font-size: 0.6rem; }
+  .bookshelf { --shelf-height: 220px; }
 }
 
 /* ---------- યાદી ---------- */
@@ -830,6 +783,67 @@ button {
 }
 
 /* ---------- પેનલ / સ્કેલેટન ---------- */
+/* Cover-coloured binding, gold rules and a quiet paper surface for the index. */
+.book-index {
+  max-width: 58rem;
+  margin-inline: auto;
+  padding: 8px 8px 8px 12px;
+  border-radius: 4px 12px 12px 4px;
+  background: var(--book-ink);
+  box-shadow: 0 8px 25px #2e1d1212, inset 4px 0 0 #0002;
+}
+.book-index__page {
+  position: relative;
+  padding: 1.1rem 1.5rem;
+  border: 1px solid #c9a86a;
+  border-radius: 2px 6px 6px 2px;
+  background: linear-gradient(90deg, #af864418, transparent 35px), var(--paper);
+  box-shadow: inset -3px 0 0 var(--bg-2);
+}
+.book-index__page::before,
+.book-index__page::after {
+  content: '✧';
+  display: block;
+  color: #a58349;
+  text-align: center;
+  line-height: 1;
+  font-size: 1.3rem;
+  padding-block: 0.2rem 0.65rem;
+}
+.book-index__page::after { padding-block: 0.65rem 0.2rem; }
+.book-index .list { gap: 0; }
+.book-index .list-item {
+  gap: 0.85rem;
+  padding: 0.9rem 0.25rem;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--book-ink) 17%, var(--border));
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transition: background-color 0.15s;
+}
+.book-index .list-item:last-child { border-bottom: 0; }
+.book-index .list-item:hover,
+.book-index .list-item:focus-visible { background: color-mix(in srgb, var(--book-ink) 7%, transparent); }
+.book-index .list-item__num {
+  width: 2rem;
+  height: 2rem;
+  background: color-mix(in srgb, var(--book-ink) 9%, var(--paper));
+  border: 1px solid color-mix(in srgb, var(--book-ink) 20%, var(--border));
+  border-radius: 50%;
+  color: color-mix(in srgb, var(--book-ink) 65%, var(--text));
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+.book-index .list-item__title { font-size: 1.2rem; font-weight: 500; line-height: 1.65; }
+.book-index .list-item__go { width: 1rem; color: color-mix(in srgb, var(--book-ink) 55%, var(--text-2)); }
+@media (max-width: 639px) {
+  .book-index { padding: 5px 5px 5px 9px; }
+  .book-index__page { padding: 0.65rem 0.7rem; }
+  .book-index .list-item { gap: 0.65rem; padding-block: 0.85rem; }
+  .book-index .list-item__title { font-size: 1.15rem; }
+  .book-index .list-item__num { width: 1.7rem; height: 1.7rem; font-size: 1rem; }
+}
 .panel {
   padding: 1.5rem;
   background: var(--card);

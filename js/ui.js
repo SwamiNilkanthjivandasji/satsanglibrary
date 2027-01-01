@@ -3,6 +3,8 @@ import { esc } from './util.js';
 import { toBlocks } from './parser.js';
 
 const icon = (name, cls = '') => `<svg class="icon ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+const gujaratiOrder = new Intl.Collator('gu', { sensitivity: 'base', numeric: true });
+const gujaratiNumber = new Intl.NumberFormat('gu', { useGrouping: false });
 
 export const href = (key, c, s) =>
   `#/b/${encodeURIComponent(key)}${c !== null && c !== undefined ? `/${c}` : ''}${s !== null && s !== undefined ? `/${s}` : ''}`;
@@ -36,39 +38,13 @@ export function markHtml(text, term) {
 
 /* ---------- બુક લાઇબ્રેરી ---------- */
 
-function statusChip(book) {
-  switch (book.status) {
-    case 'loading':
-      return `<span class="chip chip--busy"><span class="spinner" aria-hidden="true"></span>લોડ થઈ રહ્યું છે…</span>`;
-    case 'error':
-      return `<span class="chip chip--error">${icon('alert')}લોડ ન થયું</span>
-              <button class="link-btn" type="button" data-action="retry" data-file="${esc(book.file)}">${icon('refresh')}ફરી પ્રયત્ન</button>`;
-    case 'ready':
-      return `<span class="chip chip--ok">${icon('check')}${book.saved ? 'ઓફલાઇન તૈયાર' : 'તૈયાર'}</span>`;
-    default:
-      return `<span class="chip chip--muted">કતારમાં</span>`;
-  }
-}
-
-function countsLabel(book) {
-  if (book.status !== 'ready' || !book.stats) return 'પ્રકરણો વાંચવા માટે ખોલો';
-  const { chapterCount, subChapterCount, nested } = book.stats;
-  return nested ? `${chapterCount} પ્રકરણ • ${subChapterCount} પેટા-પ્રકરણ` : `${chapterCount} પ્રકરણો`;
-}
-
 export function bookCard(book) {
   const cover = `books/covers/${encodeURIComponent(book.file.replace(/\.xml$/i, ''))}.svg`;
   return `
     <article class="book-card" data-file="${esc(book.file)}">
-      <a class="book-card__main" href="${href(book.key)}">
+      <a class="book-card__main" href="${href(book.key)}" aria-label="${esc(book.title)}">
         <div class="book-cover"><img src="${esc(cover)}" alt="${esc(book.title)} — પુસ્તકનું મુખપૃષ્ઠ" width="360" height="500" decoding="async"><span class="book-cover__spine" aria-hidden="true"></span></div>
-        <div class="book-card__text">
-          <h3 class="book-card__title">${esc(book.title)}</h3>
-          <p class="book-card__meta">${esc(countsLabel(book))}</p>
-        </div>
-        <span class="book-card__read">વાંચન શરૂ કરો ${icon('chevron-right')}</span>
       </a>
-      <div class="book-card__foot">${statusChip(book)}</div>
     </article>`;
 }
 
@@ -103,7 +79,7 @@ export function booksView({ books, listState, query, last }) {
   const q = query.toLowerCase();
   const shown = books.filter(
     (b) => !q || b.title.toLowerCase().includes(q) || b.chapters?.some((c) => c.title.toLowerCase().includes(q)),
-  );
+  ).sort((a, b) => gujaratiOrder.compare(a.title, b.title));
   if (shown.length === 0) {
     return `<div class="panel panel--center">${icon('search', 'panel__icon')}<p class="panel__title">કોઈ પુસ્તક મળ્યું નથી</p><p class="panel__text">અન્ય શબ્દ લખીને ફરી શોધો</p></div>`;
   }
@@ -144,6 +120,21 @@ export const notFoundView = () => `
 
 const emptyResult = (text) => `<div class="panel panel--center"><p class="panel__title">${text}</p></div>`;
 
+// Match each index to the cloth colour of its book cover. Unknown books use green.
+const bookInks = {
+  'અક્ષરાનંદ_સ્વામીની_વાતો': '#244b42',
+  'વચનામૃત': '#8c302b',
+  'કચ્છ_લીલા-ભુજ': '#a16c29',
+  'અદ્ભુતાનંદ_સ્વામીની_વાતો': '#344d6b',
+  'ગુણાતીતાનંદ_સ્વામીની_વાતો': '#6a384b',
+  'ગોપાળાનંદ_સ્વામીની_વાતો': '#75613b',
+  'પરચા_પ્રકરણ': '#7b492d',
+};
+const indexPage = (book, items, empty) => `
+  <nav class="book-index" style="--book-ink:${bookInks[book.file.replace(/\.xml$/i, '')] || '#244b42'}" aria-label="અનુક્રમણિકા">
+    <div class="book-index__page"><div class="list">${items || emptyResult(empty)}</div></div>
+  </nav>`;
+
 export function chaptersView({ book, query }) {
   const q = query.toLowerCase();
   const rows = book.chapters
@@ -155,31 +146,18 @@ export function chaptersView({ book, query }) {
 
   const items = rows
     .map(({ chap, idx }) => {
-      const badge = chap.hasSubChapters
-        ? `<span class="chip chip--accent">${icon('list')}${chap.subChapters.length} પેટા-પ્રકરણ</span>`
-        : `<span class="chip chip--muted">${icon('file')}સીધું વાંચન</span>`;
       return `
         <a class="list-item" href="${href(book.key, idx)}">
-          <span class="list-item__num">${idx + 1}</span>
+          <span class="list-item__num">${gujaratiNumber.format(idx + 1)}</span>
           <span class="list-item__body">
             <span class="list-item__title">${esc(chap.title)}</span>
-            <span class="list-item__badge">${badge}</span>
           </span>
           ${icon('chevron-right', 'list-item__go')}
         </a>`;
     })
     .join('');
 
-  return `
-    <div class="page-head page-head--card">
-      <a class="icon-btn" href="#/" aria-label="પાછા જાઓ">${icon('arrow-left')}</a>
-      <div class="page-head__grow">
-        <span class="chip chip--accent">અનુક્રમણિકા</span>
-        <h2 class="page-head__title">${esc(book.title)}</h2>
-        <p class="page-head__sub">${esc(countsLabel(book))}</p>
-      </div>
-    </div>
-    <div class="list">${items || emptyResult('કોઈ પ્રકરણ મળ્યું નથી')}</div>`;
+  return indexPage(book, items, 'કોઈ પ્રકરણ મળ્યું નથી');
 }
 
 export function subChaptersView({ book, chapterIndex, query }) {
@@ -193,24 +171,14 @@ export function subChaptersView({ book, chapterIndex, query }) {
     .map(
       ({ sub, idx }) => `
         <a class="list-item" href="${href(book.key, chapterIndex, idx)}">
-          <span class="list-item__num list-item__num--soft">${idx + 1}</span>
+          <span class="list-item__num">${gujaratiNumber.format(idx + 1)}</span>
           <span class="list-item__body"><span class="list-item__title list-item__title--sm">${esc(sub.title)}</span></span>
-          <span class="list-item__read">વાંચો</span>
           ${icon('chevron-right', 'list-item__go')}
         </a>`,
     )
     .join('');
 
-  return `
-    <div class="page-head page-head--card">
-      <a class="icon-btn" href="${href(book.key)}" aria-label="પ્રકરણ યાદી પર પાછા જાઓ">${icon('arrow-left')}</a>
-      <div class="page-head__grow">
-        <span class="page-head__eyebrow">${esc(book.title)}</span>
-        <h2 class="page-head__title">${esc(chapter.title)}</h2>
-        <p class="page-head__sub">${chapter.subChapters.length} પેટા-પ્રકરણ • વાંચવા માટે પસંદ કરો</p>
-      </div>
-    </div>
-    <div class="list">${items || emptyResult('કોઈ પેટા-પ્રકરણ મળ્યું નથી')}</div>`;
+  return indexPage(book, items, 'કોઈ પેટા-પ્રકરણ મળ્યું નથી');
 }
 
 /* ---------- વાંચન ---------- */
