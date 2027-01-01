@@ -3,10 +3,10 @@
  *  - books/books.json: network-first, ઓફલાઇન તો સેવ કરેલી.
  *  - books/*.xml: અહીં સંભાળતા નથી. તે એપ પોતે IndexedDB માં સેવ કરે છે અને અપડેટ ચકાસે છે.
  *  - Google Fonts અને fonts/ ફોલ્ડરની ફાઇલ: stale-while-revalidate (ઓફલાઇન પણ ફોન્ટ મળે).
- *    fonts/ ફાઇલ PRECACHE માં નથી મૂકી: ફાઇલ ન હોય તો આખું install નિષ્ફળ ન જાય તે માટે.
+ *    સ્થાનિક ભુજમંદિર હરિ ફોન્ટ PRECACHE માં પણ છે જેથી ઓફલાઇન ઉપલબ્ધ રહે.
  * CACHE_VERSION બદલવાથી જૂની cache સાફ થાય. ફાઇલ યાદી બદલાય તો PRECACHE પણ સુધારવી.
  */
-const CACHE_VERSION = 'v4';
+const CACHE_VERSION = 'v5';
 const SHELL_CACHE = `satsang-shell-${CACHE_VERSION}`;
 const FONT_CACHE = `satsang-fonts-${CACHE_VERSION}`;
 const NETWORK_TIMEOUT_MS = 4000;
@@ -16,6 +16,8 @@ const PRECACHE = [
   'index.html',
   'manifest.webmanifest',
   'css/styles.css',
+  'fonts/Bhujmandir_Hari.ttf',
+  'fonts/Bhujmandir_Hari_B.ttf',
   'js/app.js',
   'js/config.js',
   'js/util.js',
@@ -95,7 +97,7 @@ function networkFirst(request, cacheName) {
 
 function staleWhileRevalidate(request, cacheName) {
   return caches.open(cacheName).then((cache) =>
-    cache.match(request).then((hit) => {
+    caches.match(request).then((hit) => {
       const network = fetch(request)
         .then((res) => {
           if (res && (res.ok || res.type === 'opaque')) cache.put(request, res.clone());

@@ -87,26 +87,11 @@ function resumeBanner(last, books) {
 }
 
 export function booksView({ books, listState, query, last }) {
-  const head = (count) => `
-    <section class="library-intro" aria-labelledby="library-title">
-      <span class="library-intro__eyebrow">શ્રી સ્વામિનારાયણ સંપ્રદાય</span>
-      <h1 id="library-title">સત્સંગનું સાહિત્ય,<br>આત્માનો પ્રકાશ.</h1>
-      <p>પવિત્ર ગ્રંથોના વાંચનથી સત્સંગની એક નવી સફર શરૂ કરો.</p>
-      <span class="library-intro__ornament" aria-hidden="true">✧</span>
-    </section>
-    <div class="page-head library-heading">
-      <div>
-        <h2 class="page-head__title">ગ્રંથો અને પુસ્તકો</h2>
-        <p class="page-head__sub">તમારું મનગમતું પુસ્તક પસંદ કરો અને વાંચનનો આનંદ માણો</p>
-      </div>
-      ${count === null ? '' : `<span class="pill">કુલ ${count} પુસ્તકો</span>`}
-    </div>`;
-
   if (listState === 'loading') {
-    return `${head(null)}<div class="book-grid" aria-busy="true">${'<div class="book-card skeleton"></div>'.repeat(3)}</div>`;
+    return `<div class="book-grid" aria-label="પુસ્તકો લોડ થઈ રહ્યાં છે" aria-busy="true">${'<div class="book-card skeleton"></div>'.repeat(3)}</div>`;
   }
   if (listState === 'error') {
-    return `${head(null)}
+    return `
       <div class="panel panel--center">
         ${icon('alert', 'panel__icon')}
         <p class="panel__title">પુસ્તકોની યાદી લોડ થઈ નહીં</p>
@@ -120,9 +105,9 @@ export function booksView({ books, listState, query, last }) {
     (b) => !q || b.title.toLowerCase().includes(q) || b.chapters?.some((c) => c.title.toLowerCase().includes(q)),
   );
   if (shown.length === 0) {
-    return `${head(0)}<div class="panel panel--center">${icon('search', 'panel__icon')}<p class="panel__title">કોઈ પુસ્તક મળ્યું નથી</p><p class="panel__text">અન્ય શબ્દ લખીને ફરી શોધો</p></div>`;
+    return `<div class="panel panel--center">${icon('search', 'panel__icon')}<p class="panel__title">કોઈ પુસ્તક મળ્યું નથી</p><p class="panel__text">અન્ય શબ્દ લખીને ફરી શોધો</p></div>`;
   }
-  return `${head(shown.length)}${query ? '' : resumeBanner(last, books)}<section class="bookshelf" aria-label="પુસ્તકોની શેલ્ફ"><div class="book-grid" id="books-grid">${shown.map(bookCard).join('')}</div></section><p class="library-note">${icon('book-open')} એક પુસ્તક, અનેક પ્રેરણાઓ.</p>`;
+  return `${query ? '' : resumeBanner(last, books)}<section class="bookshelf" aria-label="પુસ્તકોની શેલ્ફ"><div class="book-grid" id="books-grid">${shown.map(bookCard).join('')}</div></section>`;
 }
 
 /* ---------- પુસ્તક ખૂલતી વખતે (હજી લોડ નથી) ---------- */
@@ -291,15 +276,29 @@ export function readerView({ book, chapterIndex, subIndex, prefs, highlight }) {
     : `<p class="muted center">આ પ્રકરણમાં કોઈ લખાણ ઉપલબ્ધ નથી.</p>`;
 
   const controls = () => `
-    <button class="btn btn--sm" type="button" data-action="toggle-font-family" aria-pressed="${prefs.serif}">
-      ${prefs.serif ? 'સેરિફ ફોન્ટ' : 'સાદા ફોન્ટ'}
-    </button>
-    <div class="stepper" role="group" aria-label="અક્ષરનું કદ">
-      <button type="button" data-action="font-smaller" aria-label="અક્ષર નાના કરો">A−</button>
-      <span class="stepper__value" data-role="font-size">${prefs.fontSize}px</span>
-      <button type="button" data-action="font-bigger" aria-label="અક્ષર મોટા કરો">A+</button>
-    </div>
-    <button class="icon-btn icon-btn--sm" type="button" data-action="copy" aria-label="લખાણ કોપી કરો">${icon('copy')}</button>`;
+    <details class="reading-settings">
+      <summary aria-label="વાંચન સેટિંગ્સ" title="વાંચન સેટિંગ્સ">${icon('settings')}<span>વાંચન સેટિંગ્સ</span></summary>
+      <div class="reading-settings__panel">
+        <div class="reading-settings__heading">વાંચન સેટિંગ્સ</div>
+        <div class="reading-settings__font"><span>ફોન્ટ</span><strong>ભુજમંદિર હરિ</strong></div>
+        <div class="reading-settings__size">
+          <label for="reader-font-size">અક્ષરનું કદ</label>
+          <div class="stepper" role="group" aria-label="અક્ષરનું કદ">
+            <button type="button" data-action="font-smaller" aria-label="અક્ષર નાના કરો" ${prefs.fontSize <= 22 ? 'disabled' : ''}>−</button>
+            <output class="stepper__value" data-role="font-size" for="reader-font-size">${prefs.fontSize}</output>
+            <button type="button" data-action="font-bigger" aria-label="અક્ષર મોટા કરો" ${prefs.fontSize >= 42 ? 'disabled' : ''}>+</button>
+          </div>
+        </div>
+        <input id="reader-font-size" class="reading-settings__range" type="range" min="22" max="42" step="2" value="${prefs.fontSize}" aria-label="અક્ષરનું કદ">
+        <div class="reading-settings__spacing"><label for="reader-line-height">લીટીઓ વચ્ચે જગ્યા</label><select id="reader-line-height"><option value="1.7" ${prefs.lineHeight === 1.7 ? 'selected' : ''}>ઓછી</option><option value="1.9" ${prefs.lineHeight === 1.9 ? 'selected' : ''}>સામાન્ય</option><option value="2.2" ${prefs.lineHeight === 2.2 ? 'selected' : ''}>વધુ</option></select></div>
+        <div class="reading-settings__themes" role="group" aria-label="વાંચનનો રંગ">
+          <button type="button" data-theme-btn="light" aria-pressed="${prefs.theme === 'light'}">${icon('sun')}સફેદ</button>
+          <button type="button" data-theme-btn="sepia" aria-pressed="${prefs.theme === 'sepia'}">${icon('coffee')}સેપિયા</button>
+          <button type="button" data-theme-btn="dark" aria-pressed="${prefs.theme === 'dark'}">${icon('moon')}ડાર્ક</button>
+        </div>
+        <button class="reading-settings__copy" type="button" data-action="copy">${icon('copy')}લખાણ કોપી કરો</button>
+      </div>
+    </details>`;
 
   const pager = (item, dir) =>
     item
@@ -319,7 +318,8 @@ export function readerView({ book, chapterIndex, subIndex, prefs, highlight }) {
     html: `
       <div class="reader">
         <div class="reader__toolbar">
-          <a class="btn" href="${backHref}">${icon('arrow-left')}<span>${backText}</span></a>
+          <a class="reader__back" href="${backHref}" aria-label="${backText}" title="${backText}">${icon('arrow-left')}</a>
+          <a class="reader__book" href="${href(book.key)}">${esc(book.title)}</a>
           <div class="reader__controls">${controls()}</div>
         </div>
         <article class="paper">
@@ -327,7 +327,7 @@ export function readerView({ book, chapterIndex, subIndex, prefs, highlight }) {
             <p class="paper__meta">${esc(meta)}</p>
             <h1 class="paper__title">${esc(title)}</h1>
           </header>
-          <div id="reader-body" class="reader-body ${prefs.serif ? 'is-serif' : 'is-sans'}" style="font-size:${prefs.fontSize}px">${body}</div>
+          <div id="reader-body" class="reader-body is-serif" style="font-size:${prefs.fontSize}px;line-height:${prefs.lineHeight}">${body}</div>
         </article>
         <nav class="pager" aria-label="અગાઉનું / આગળનું">${pager(prev, 'prev')}${pager(next, 'next')}</nav>
       </div>`,
@@ -337,6 +337,7 @@ export function readerView({ book, chapterIndex, subIndex, prefs, highlight }) {
 /* ---------- breadcrumbs ---------- */
 
 export function breadcrumbs({ book, chapterIndex, subIndex, onHome, searching }) {
+  if (onHome) return '';
   const sep = icon('chevron-right', 'crumb__sep');
   const parts = [
     `<a class="crumb ${onHome ? 'is-current' : ''}" href="#/">${icon('library')}<span>પુસ્તકાલય</span></a>`,

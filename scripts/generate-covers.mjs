@@ -1,7 +1,7 @@
 // Original, self-contained cover images. Embedded Gujarati type works offline.
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 const root = new URL('../', import.meta.url);
-const font = readFileSync(new URL('fonts/Bhujmandir Hari.ttf', root)).toString('base64');
+const font = readFileSync(new URL('fonts/Bhujmandir_Hari.ttf', root)).toString('base64');
 const books = JSON.parse(readFileSync(new URL('books/books.json', root), 'utf8'));
 const palettes = [
   ['#244b42', '#102c29'], ['#8c302b', '#481b22'], ['#b17a32', '#69401e'],
@@ -38,7 +38,7 @@ books.forEach((file, i) => {
     <path d="M0 19C-23 10-27-6-19-14-7-13 0 1 0 19ZM0 19C23 10 27-6 19-14 7-13 0 1 0 19ZM0 19C-11 6-10-13 0-23 10-13 11 6 0 19Z"/>
     <path d="M-24 21h48M-16 25h32"/>
   </g>
-  ${lines.map((line, j) => `<text x="186" y="${lines.length === 1 ? 282 : 260 + j * 48}" font-size="${line.length > 11 ? 29 : 35}">${line}</text>`).join('')}
+  ${lines.map((line, j) => `<text x="186" y="${lines.length === 1 ? 284 : 258 + j * 60}" font-size="${line.length > 11 ? 45 : 54}">${line}</text>`).join('')}
   <g fill="none" stroke="#d5b778" opacity=".75"><path d="M112 341h58m32 0h58"/><path d="m186 335 6 6-6 6-6-6z"/></g>
   <text x="186" y="417" font-size="16" opacity=".85">સત્સંગ સાહિત્ય</text>
   <text x="186" y="443" font-size="12" opacity=".6">સત્સંગ પુસ્તકાલય</text>

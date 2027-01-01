@@ -46,8 +46,8 @@ const state = {
   searchToken: null,
   prefs: {
     theme: storage.get('sp.theme', 'sepia'),
-    fontSize: Number(storage.get('sp.fs', window.innerWidth < 640 ? CONFIG.font.mobileDefault : CONFIG.font.desktopDefault)),
-    serif: storage.get('sp.serif', '1') === '1',
+    fontSize: Math.min(CONFIG.font.max, Math.max(CONFIG.font.min, Number(storage.get('sp.fs', window.innerWidth < 640 ? CONFIG.font.mobileDefault : CONFIG.font.desktopDefault)) || CONFIG.font.mobileDefault)),
+    lineHeight: [1.7, 1.9, 2.2].includes(Number(storage.get('sp.lh', 1.9))) ? Number(storage.get('sp.lh', 1.9)) : 1.9,
   },
 };
 
@@ -346,8 +346,14 @@ function setFontSize(next) {
   const body = $('#reader-body');
   if (body) body.style.fontSize = `${state.prefs.fontSize}px`;
   document.querySelectorAll('[data-role="font-size"]').forEach((el) => {
-    el.textContent = `${state.prefs.fontSize}px`;
+    el.textContent = state.prefs.fontSize;
   });
+  const slider = $('#reader-font-size');
+  if (slider) slider.value = state.prefs.fontSize;
+  const smaller = $('[data-action="font-smaller"]');
+  const bigger = $('[data-action="font-bigger"]');
+  if (smaller) smaller.disabled = state.prefs.fontSize <= min;
+  if (bigger) bigger.disabled = state.prefs.fontSize >= max;
 }
 
 async function copyReader() {
@@ -377,11 +383,6 @@ async function copyReader() {
 const actions = {
   'font-smaller': () => setFontSize(state.prefs.fontSize - CONFIG.font.step),
   'font-bigger': () => setFontSize(state.prefs.fontSize + CONFIG.font.step),
-  'toggle-font-family': () => {
-    state.prefs.serif = !state.prefs.serif;
-    storage.set('sp.serif', state.prefs.serif ? '1' : '0');
-    render({ scroll: false });
-  },
   copy: copyReader,
   retry: (el) => state.loader && state.loader.retry(el.dataset.file),
   'reload-list': () => loadLibrary(),
@@ -393,6 +394,8 @@ const actions = {
 };
 
 document.addEventListener('click', (e) => {
+  const settings = $('.reading-settings[open]');
+  if (settings && !settings.contains(e.target)) settings.open = false;
   const actionEl = e.target.closest('[data-action]');
   if (actionEl && actions[actionEl.dataset.action]) {
     e.preventDefault();
@@ -410,6 +413,22 @@ document.addEventListener('click', (e) => {
     e.preventDefault();
     location.replace(nav.getAttribute('href'));
   }
+});
+
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'reader-font-size') setFontSize(Number(e.target.value));
+});
+document.addEventListener('change', (e) => {
+  if (e.target.id !== 'reader-line-height') return;
+  state.prefs.lineHeight = Number(e.target.value);
+  storage.set('sp.lh', state.prefs.lineHeight);
+  const body = $('#reader-body');
+  if (body) body.style.lineHeight = state.prefs.lineHeight;
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const settings = $('.reading-settings[open]');
+  if (settings) { settings.open = false; settings.querySelector('summary').focus(); }
 });
 
 const searchInput = $('#search-input');
