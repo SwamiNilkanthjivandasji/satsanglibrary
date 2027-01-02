@@ -261,8 +261,7 @@ export function readerView({ book, chapterIndex, subIndex, prefs, highlight }) {
         <input id="reader-font-size" class="reading-settings__range" type="range" min="${CONFIG.font.min}" max="${CONFIG.font.max}" step="${CONFIG.font.step}" value="${prefs.fontSize}" aria-label="અક્ષરનું કદ">
         <div class="reading-settings__spacing"><label for="reader-line-height">લીટીઓ વચ્ચે જગ્યા</label><select id="reader-line-height"><option value="1.35" ${prefs.lineHeight === 1.35 ? 'selected' : ''}>ઓછી</option><option value="1.5" ${prefs.lineHeight === 1.5 ? 'selected' : ''}>સામાન્ય</option><option value="1.7" ${prefs.lineHeight === 1.7 ? 'selected' : ''}>વધુ</option></select></div>
         <div class="reading-settings__themes" role="group" aria-label="વાંચનનો રંગ">
-          <button type="button" data-theme-btn="light" aria-pressed="${prefs.theme === 'light'}">${icon('sun')}સફેદ</button>
-          <button type="button" data-theme-btn="sepia" aria-pressed="${prefs.theme === 'sepia'}">${icon('coffee')}સેપિયા</button>
+          <button type="button" data-theme-btn="sepia" aria-pressed="${prefs.theme === 'sepia'}">${icon('sun')}સેપિયા</button>
           <button type="button" data-theme-btn="dark" aria-pressed="${prefs.theme === 'dark'}">${icon('moon')}ડાર્ક</button>
         </div>
         <button class="reading-settings__copy" type="button" data-action="copy">${icon('copy')}લખાણ કોપી કરો</button>

@@ -65,6 +65,7 @@ function toast(message) {
 
 /* ---------- થીમ ---------- */
 function applyTheme(theme) {
+  theme = theme === 'dark' ? 'dark' : 'sepia';
   state.prefs.theme = theme;
   document.documentElement.dataset.theme = theme;
   storage.set('sp.theme', theme);

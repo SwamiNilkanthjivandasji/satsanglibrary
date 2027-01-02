@@ -16,6 +16,13 @@ export class DriveHighlights {
     if (!this.profile?.sub || !/^[\w-]+$/.test(this.profile.sub)) this.profile = null;
     this.owner = this.profile ? `google.${this.profile.sub}` : 'guest';
     this.records = []; this.token = ''; this.expires = 0; this.epoch = 0; this.syncing = false; this.again = false; this.error = '';
+    // Keep an unexpired grant across reloads in this tab, never in localStorage.
+    try {
+      const session = JSON.parse(sessionStorage.getItem('sp.google.session') || 'null');
+      if (this.profile && session?.sub === this.profile.sub && typeof session.token === 'string' && Number.isFinite(session.expires) && session.expires > Date.now()) {
+        this.token = session.token; this.expires = session.expires;
+      }
+    } catch {}
     this.status = this.clientId ? (this.profile ? 'ફરી જોડાઓ' : 'આ ઉપકરણમાં સેવ થાય છે') : 'Google સેટઅપ બાકી છે · આ ઉપકરણમાં સેવ થાય છે';
     const initialOwner = this.owner;
     this.ready = this.cache.get(cacheKey(initialOwner)).then((items) => {
@@ -23,6 +30,7 @@ export class DriveHighlights {
       this.changed();
     });
     this.prepareIdentity();
+    this.ready.then(() => { if (this.connected) this.sync().catch(() => {}); });
   }
   prepareIdentity() {
     if (!this.clientId || typeof document === 'undefined' || globalThis.google?.accounts?.oauth2 || this.identityLoading) return;
@@ -85,6 +93,7 @@ export class DriveHighlights {
             this.owner = nextOwner; this.records = nextRecords;
             this.token = token; this.expires = Date.now() + Math.max(0, Number(response.expires_in) - 60) * 1000;
             prefs.set('sp.google.profile', JSON.stringify(this.profile));
+            try { sessionStorage.setItem('sp.google.session', JSON.stringify({ sub: profile.sub, token: this.token, expires: this.expires })); } catch {}
             if (previousOwner === 'guest') await this.cache.set(cacheKey('guest'), []);
             this.changed();
             await this.sync(); resolve();
@@ -94,7 +103,7 @@ export class DriveHighlights {
           reject(new Error('Google લોગિન બંધ થયું અથવા popup ખૂલ્યું નહીં. ફરી પ્રયત્ન કરો.'));
         },
       });
-      client.requestAccessToken({ prompt: 'select_account' });
+      client.requestAccessToken(this.profile ? { prompt: '', hint: this.profile.email || this.profile.sub } : { prompt: 'select_account' });
     }).catch((error) => {
       if (version === this.epoch) { this.status = error.message; this.error = error.message; }
       throw error;
@@ -104,6 +113,7 @@ export class DriveHighlights {
   }
   async disconnect() {
     ++this.epoch; this.token = ''; this.expires = 0; this.profile = null;
+    try { sessionStorage.removeItem('sp.google.session'); } catch {}
     this.connecting = false; this.error = '';
     const version = this.epoch;
     this.owner = 'guest'; this.records = []; prefs.set('sp.google.profile', '');
@@ -122,6 +132,7 @@ export class DriveHighlights {
       const response = await this.request(url, { ...options, headers: { ...options.headers, Authorization: `Bearer ${token}` } });
       if (response.status === 401) {
         if (epoch === this.epoch) { this.token = ''; this.expires = 0; }
+        if (epoch === this.epoch) { try { sessionStorage.removeItem('sp.google.session'); } catch {} }
         throw new Error('Google સત્ર પૂરું થયું · ફરી જોડાઓ');
       }
       if (!response.ok) throw new Error(`Google Drive sync ન થયું (${response.status}) · સ્થાનિક હાઇલાઇટ્સ સુરક્ષિત છે`);

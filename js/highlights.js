@@ -13,16 +13,22 @@ export function renderHighlightList(items, { query = '', filter = 'all' } = {}) 
     (!q || [item.bookTitle, item.title, item.quote, item.note].some((text) => String(text || '').toLocaleLowerCase('gu').includes(q))))
     .sort((a, b) => b.updatedAt - a.updatedAt);
   if (!shown.length) return `<div class="highlights-empty">${noteIcon(filter === 'notes' ? 'note' : 'highlight')}<p>${q ? 'કોઈ પરિણામ નથી' : filter === 'notes' ? 'હજુ નોંધો નથી' : 'હજુ હાઇલાઇટ્સ નથી'}</p></div>`;
-  return shown.map((item) => {
+  const groups = new Map();
+  for (const item of shown) {
+    const name = item.bookTitle || 'પુસ્તક';
+    if (!groups.has(name)) groups.set(name, []);
+    groups.get(name).push(item);
+  }
+  return [...groups].map(([name, records]) => `<section class="notes-book"><header class="notes-book__heading">${noteIcon('book-open')}<h3>${esc(name)}</h3><span>${records.length.toLocaleString('gu')}</span></header><div class="notes-book__cards">${records.map((item) => {
     const date = new Date(item.updatedAt), validDate = Number.isFinite(date.getTime());
     return `
     <article class="highlight-card highlight-card--${['yellow', 'green', 'pink'].includes(item.color) ? item.color : 'yellow'}">
-      <header class="highlight-card__head">${noteIcon('book-open')}<h3>${esc(item.bookTitle)}</h3><button type="button" data-note-edit="${esc(item.id)}" aria-label="નોંધમાં ફેરફાર" title="નોંધમાં ફેરફાર">${noteIcon('edit')}</button></header>
-      <a class="highlight-card__link" href="${esc(item.route)}" data-note-open="${esc(item.id)}"><blockquote>${esc(item.quote)}</blockquote><span class="highlight-card__chapter">${esc(item.title)}${noteIcon('chevron-right')}</span></a>
+      <header class="highlight-card__head"><span class="highlight-card__color" aria-hidden="true"></span><h3>${esc(item.title)}</h3><button type="button" data-note-edit="${esc(item.id)}" aria-label="નોંધમાં ફેરફાર" title="નોંધમાં ફેરફાર">${noteIcon('edit')}</button></header>
+      <a class="highlight-card__link" href="${esc(item.route)}" data-note-open="${esc(item.id)}"><blockquote>${esc(item.quote)}</blockquote><span class="highlight-card__chapter">પુસ્તકમાં વાંચો${noteIcon('chevron-right')}</span></a>
       ${item.note?.trim() ? `<div class="highlight-card__note">${noteIcon('note')}<p>${esc(item.note)}</p></div>` : ''}
       <footer class="highlight-card__foot"><span class="highlight-card__color" aria-label="${item.color === 'green' ? 'લીલો' : item.color === 'pink' ? 'ગુલાબી' : 'પીળો'}"></span>${validDate ? `<time datetime="${date.toISOString()}">${esc(noteDate.format(date))}</time>` : ''}</footer>
     </article>`;
-  }).join('');
+  }).join('')}</div></section>`).join('');
 }
 
 export function paintHighlights(body, records) {
@@ -68,8 +74,8 @@ export function initHighlights({ getContext, toast }) {
     const cloudSaved = drive.connected && drive.status === 'Google Driveમાં સેવ છે';
     document.querySelector('#drive-status').textContent = busy ? 'સેવ થાય છે…' : cloudSaved ? 'Driveમાં સેવ' : drive.profile ? 'સિંક બાકી' : 'ઉપકરણમાં સેવ';
     document.querySelector('.notes-sync').dataset.state = drive.error ? 'error' : busy ? 'busy' : cloudSaved ? 'cloud' : 'local';
-    document.querySelector('#drive-connect span').textContent = drive.connected ? 'સિંક કરો' : 'Google જોડો';
-    document.querySelector('#drive-connect').setAttribute('aria-label', drive.connected ? 'હવે sync કરો' : 'Google સાથે જોડાઓ');
+    document.querySelector('#drive-connect span').textContent = drive.profile ? 'સિંક કરો' : 'Google જોડો';
+    document.querySelector('#drive-connect').setAttribute('aria-label', drive.profile ? 'Google Drive સાથે સિંક કરો' : 'Google સાથે જોડાઓ');
     document.querySelector('#drive-connect').disabled = drive.syncing || drive.connecting;
     document.querySelector('#drive-disconnect').hidden = !drive.profile;
     document.querySelector('#drive-email').textContent = drive.profile?.email || '';

@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="css/styles.css">
   <script>
     /* થીમ પહેલેથી લાગુ કરો, જેથી પેજ ખૂલતાં રંગ ઝબકે નહીં */
-    try { var t = localStorage.getItem('sp.theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+    try { var t = localStorage.getItem('sp.theme'); document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'sepia'; } catch (e) {}
   </script>
 </head>
 <body>
@@ -71,8 +71,7 @@
           <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>એપ ઇન્સ્ટોલ</span>
         </button>
         <div class="segmented" role="group" aria-label="થીમ">
-          <button type="button" data-theme-btn="light" aria-pressed="false" aria-label="લાઇટ મોડ" title="લાઇટ"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg></button>
-          <button type="button" data-theme-btn="sepia" aria-pressed="true" aria-label="સેપિયા મોડ" title="સેપિયા"><svg class="icon" aria-hidden="true"><use href="#i-coffee"/></svg></button>
+          <button type="button" data-theme-btn="sepia" aria-pressed="true" aria-label="સેપિયા મોડ" title="સેપિયા"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg></button>
           <button type="button" data-theme-btn="dark" aria-pressed="false" aria-label="ડાર્ક મોડ" title="ડાર્ક"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg></button>
         </div>
       </div>
