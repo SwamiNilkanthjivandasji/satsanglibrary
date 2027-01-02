@@ -119,14 +119,14 @@ export function initReaderSwipe({ getPreview = () => '' } = {}) {
     const reader = event.target.closest('.reader');
     start = null;
     if (activeTurn || !reader || event.touches.length !== 1 || document.querySelector('dialog[open], .reading-settings[open]') ||
-      event.target.closest('a, button, input, select, textarea, summary, [data-note-id]') || !window.getSelection()?.isCollapsed) return;
+      document.body.classList.contains('reader-selecting') || event.target.closest('a, button, input, select, textarea, summary, [data-note-id]') || !window.getSelection()?.isCollapsed) return;
     const touch = event.touches[0];
     start = { x: touch.clientX, y: touch.clientY, time: performance.now(), reader,
       width: reader.querySelector('.paper')?.getBoundingClientRect().width || reader.getBoundingClientRect().width };
   }, { passive: true });
   document.addEventListener('touchmove', (event) => {
     if (!start) return;
-    if (event.touches.length !== 1 || !window.getSelection()?.isCollapsed) { start = null; dispose(); return; }
+    if (event.touches.length !== 1 || document.body.classList.contains('reader-selecting') || !window.getSelection()?.isCollapsed) { start = null; dispose(); return; }
     const touch = event.touches[0], dx = touch.clientX - start.x, dy = touch.clientY - start.y;
     if (!activeTurn && Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { start = null; return; }
     if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
@@ -145,7 +145,7 @@ export function initReaderSwipe({ getPreview = () => '' } = {}) {
     if (!gesture || !gesture.reader.isConnected || !event.changedTouches[0]) { dispose(); return; }
     const touch = event.changedTouches[0];
     const direction = swipeDirection({ dx: touch.clientX - gesture.x, dy: touch.clientY - gesture.y,
-      elapsed: performance.now() - gesture.time, selected: !window.getSelection()?.isCollapsed,
+      elapsed: performance.now() - gesture.time, selected: document.body.classList.contains('reader-selecting') || !window.getSelection()?.isCollapsed,
       width: gesture.width, lockedDirection: gesture.lockedDirection });
     const to = direction && gesture.reader.dataset[direction];
     if (!to) { if (activeTurn) finishTurn(activeTurn, false); return; }

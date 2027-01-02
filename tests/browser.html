@@ -1,6 +1,7 @@
 <!doctype html><html><meta charset="utf-8"><title>Highlight DOM checks</title><body><h1>Highlight DOM checks</h1><pre id="result">Running…</pre><div id="fixture"></div><script type="module">
 import { paintHighlights } from '../js/highlights.js';
 import { initReaderSwipe } from '../js/swipe.js';
+import { initSelectionTools } from '../js/selection.js';
 const result = document.querySelector('#result'), fixture = document.querySelector('#fixture');
 const checks = [];
 const assert = (condition, text) => { if (!condition) throw new Error(text); checks.push(`PASS: ${text}`); };
@@ -18,6 +19,45 @@ try {
  paintHighlights(fixture,[]);
  assert(!fixture.querySelector('[data-note-id]'),'deleting restores original text');
  assert(fixture.querySelector('mark')?.textContent === 'લખાણ','search highlights survive repaint/delete');
+ const toolbar = document.createElement('div'); toolbar.id = 'selection-tools'; toolbar.hidden = true;
+ toolbar.innerHTML = '<button data-selection-all>All</button><button data-selection-copy>Copy</button><button data-highlight-color="green">Highlight</button><button data-selection-close>Close</button>';
+ document.body.append(toolbar); fixture.id = 'reader-body';
+ let saved;
+ const tools = initSelectionTools({getContext:()=>({key:'test'}),onColor:item=>saved=item,onNote:()=>{},toast:()=>{}});
+ const original = fixture.textContent;
+ const selectionRange = document.createRange();
+ selectionRange.setStart(fixture.querySelector('p').firstChild, 3);
+ selectionRange.setEnd(fixture.lastElementChild.firstChild, 5);
+ const expectedQuote = selectionRange.toString();
+ getSelection().removeAllRanges(); getSelection().addRange(selectionRange);
+ const menu = new Event('contextmenu',{bubbles:true,cancelable:true}); fixture.dispatchEvent(menu);
+ assert(menu.defaultPrevented,'reader suppresses the native context menu');
+ assert(getSelection().isCollapsed,'platform selection is released to dismiss its action menu');
+ assert(!toolbar.hidden,'custom actions stay visible after native selection is cleared');
+ assert([...fixture.querySelectorAll('[data-reader-selection]')].map(x=>x.textContent).join('')===expectedQuote,'app selection preserves the exact multi-node quote');
+ const clipboardData = new DataTransfer();
+ const copyEvent = new ClipboardEvent('copy',{bubbles:true,cancelable:true,clipboardData}); fixture.dispatchEvent(copyEvent);
+ assert(copyEvent.defaultPrevented && clipboardData.getData('text/plain')===expectedQuote,'keyboard copy uses the preserved selection');
+ const clipboardDescriptor = Object.getOwnPropertyDescriptor(navigator,'clipboard');
+ let copiedText='';
+ try {
+   Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{copiedText=text;}}});
+   toolbar.querySelector('[data-selection-copy]').click(); await Promise.resolve();
+   assert(copiedText===expectedQuote,'copy button sends exactly the selected text to the clipboard');
+ } finally {
+   if (clipboardDescriptor) Object.defineProperty(navigator,'clipboard',clipboardDescriptor);
+   else delete navigator.clipboard;
+ }
+ paintHighlights(fixture,[item]); tools.repaint();
+ assert(fixture.textContent===original,'selection and stored highlights coexist without changing content');
+ toolbar.querySelector('[data-selection-all]').click();
+ assert([...fixture.querySelectorAll('[data-reader-selection]')].map(x=>x.textContent).join('')===original,'select all includes only the reader content');
+ toolbar.querySelector('[data-highlight-color]').click();
+ assert(saved.quote===original && saved.color==='green','highlight action receives the full custom selection');
+ toolbar.querySelector('[data-selection-close]').click();
+ assert(toolbar.hidden && !fixture.querySelector('[data-reader-selection]'),'closing removes temporary selection');
+ assert(fixture.textContent===original && fixture.querySelector('[data-note-id]'),'closing preserves saved highlights and original text');
+ tools.clear(); fixture.id='fixture'; toolbar.remove();
  fixture.innerHTML = '<div class="reader" data-next="#swipe-next" data-prev="#swipe-prev"><p>વાંચવાનું લખાણ</p></div>';
  initReaderSwipe();
  const target = fixture.querySelector('p');
@@ -30,6 +70,10 @@ try {
  assert(location.hash==='#swipe-prev','reader touch listeners navigate to the previous item');
  touch('touchstart',200,100); await new Promise(r=>setTimeout(r,45)); touch('touchend',80,240);
  assert(location.hash==='#swipe-prev','vertical scrolling does not turn pages');
+ document.body.classList.add('reader-selecting');
+ touch('touchstart',200,100); await new Promise(r=>setTimeout(r,45)); touch('touchend',60,110);
+ assert(location.hash==='#swipe-prev','custom text selection prevents accidental page turns');
+ document.body.classList.remove('reader-selecting');
  result.textContent=checks.join('\n')+'\nAll DOM checks passed.';
 } catch(error) {result.textContent=checks.join('\n')+'\nFAIL: '+error.message;}
 </script></body></html>

@@ -118,11 +118,18 @@
     <button class="btn btn--primary btn--block" type="button" data-close>સમજાઈ ગયું</button>
   </dialog>
 
-  <div id="selection-tools" class="selection-tools" role="toolbar" aria-label="પસંદ કરેલા લખાણને હાઇલાઇટ કરો" hidden>
+  <div id="selection-tools" class="selection-tools" role="toolbar" aria-label="પસંદ કરેલા લખાણના વિકલ્પો" hidden>
+    <div class="selection-tools__actions">
+      <button type="button" data-selection-all>બધું પસંદ કરો</button>
+      <button type="button" data-selection-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>કોપી</button>
+      <button type="button" data-highlight-note><svg class="icon" aria-hidden="true"><use href="#i-note"/></svg>નોંધ</button>
+      <button type="button" data-selection-close aria-label="પસંદગી દૂર કરો"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="selection-tools__colors" role="group" aria-label="હાઇલાઇટનો રંગ">
     <button type="button" class="highlight-swatch highlight-swatch--yellow" data-highlight-color="yellow" aria-label="પીળું હાઇલાઇટ કરો" title="પીળું"></button>
     <button type="button" class="highlight-swatch highlight-swatch--green" data-highlight-color="green" aria-label="લીલું હાઇલાઇટ કરો" title="લીલું"></button>
     <button type="button" class="highlight-swatch highlight-swatch--pink" data-highlight-color="pink" aria-label="ગુલાબી હાઇલાઇટ કરો" title="ગુલાબી"></button>
-    <button type="button" data-highlight-note>નોંધ ઉમેરો</button>
+    </div>
   </div>
   <dialog id="highlights-dialog" class="notes-dialog notes-library" aria-labelledby="highlights-title">
     <header class="notes-dialog__head"><span class="notes-dialog__mark"><svg class="icon" aria-hidden="true"><use href="#i-highlight"/></svg></span><h2 id="highlights-title">મારા હાઇલાઇટ્સ</h2><span id="highlights-count" class="notes-count">0</span><button class="notes-close" type="button" data-close-highlights aria-label="બંધ કરો"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button></header>

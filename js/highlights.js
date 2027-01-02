@@ -2,6 +2,7 @@ import { esc } from './util.js';
 import { DriveHighlights } from './drive.js';
 import { locateAnnotation } from './annotation-data.js';
 import { requestPersistence } from './store.js';
+import { initSelectionTools } from './selection.js';
 
 const noteIcon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const noteDate = new Intl.DateTimeFormat('gu', { day: 'numeric', month: 'short' });
@@ -54,13 +55,13 @@ export function paintHighlights(body, records) {
 }
 
 export function initHighlights({ getContext, toast }) {
-  const toolbar = document.querySelector('#selection-tools');
   const listDialog = document.querySelector('#highlights-dialog');
   const editor = document.querySelector('#highlight-editor');
-  let draft = null, editing = null, selectionTimer, pendingFocus = '', filter = 'all', returnToList = false;
+  let editing = null, pendingFocus = '', filter = 'all', returnToList = false;
   let drive;
   const currentItems = () => drive.items.filter((item) => item.key === getContext()?.key);
-  function paint() { paintHighlights(document.querySelector('#reader-body'), currentItems()); }
+  function paint() { paintHighlights(document.querySelector('#reader-body'), currentItems()); selection.repaint(); }
+  const selection = initSelectionTools({ getContext, onColor: save, onNote: openEditor, toast });
   function updateList() {
     const items = drive.items;
     const busy = drive.syncing || drive.connecting;
@@ -94,46 +95,25 @@ export function initHighlights({ getContext, toast }) {
     document.querySelector('#highlight-note').value = item.note || '';
     editor.querySelector(`input[name="highlight-color"][value="${item.color || 'yellow'}"]`).checked = true;
     document.querySelector('#highlight-delete').hidden = !drive.items.some((x) => x.id === item.id);
-    listDialog.close(); toolbar.hidden = true;
+    listDialog.close(); selection.clear();
     editor.showModal();
   }
   async function save(item) {
     try {
       await drive.put(item);
       requestPersistence();
-      window.getSelection()?.removeAllRanges(); draft = null; toolbar.hidden = true;
+      window.getSelection()?.removeAllRanges(); selection.clear();
       paint();
       return true;
     } catch (error) { if (editor.open) document.querySelector('#highlight-error').textContent = error.message; toast(error.message); return false; }
   }
-  function captureSelection() {
-    const body = document.querySelector('#reader-body'), context = getContext(), selection = window.getSelection();
-    if (!body || !context || !selection || selection.isCollapsed || !selection.rangeCount || editor.open || listDialog.open) { toolbar.hidden = true; draft = null; return; }
-    const range = selection.getRangeAt(0);
-    if (!body.contains(range.startContainer) || !body.contains(range.endContainer)) { toolbar.hidden = true; draft = null; return; }
-    const prefixRange = document.createRange(); prefixRange.selectNodeContents(body); prefixRange.setEnd(range.startContainer, range.startOffset);
-    const start = prefixRange.toString().length;
-    const quote = range.toString();
-    if (!quote.trim() || quote.length > 15000) { toolbar.hidden = true; draft = null; return; }
-    const text = body.textContent, end = start + quote.length;
-    draft = { ...context, id: crypto.randomUUID(), start, end, quote, prefix: text.slice(Math.max(0, start - 60), start), suffix: text.slice(end, end + 60), note: '', color: 'yellow' };
-    toolbar.hidden = false;
-  }
-  document.addEventListener('selectionchange', () => { clearTimeout(selectionTimer); selectionTimer = setTimeout(captureSelection, 100); });
-  toolbar.addEventListener('pointerdown', (event) => event.preventDefault());
-  toolbar.addEventListener('click', (event) => {
-    const color = event.target.closest('[data-highlight-color]')?.dataset.highlightColor;
-    if (!draft) return;
-    if (color) save({ ...draft, color });
-    if (event.target.closest('[data-highlight-note]')) openEditor({ ...draft });
-  });
   document.addEventListener('click', async (event) => {
     if (event.target.closest('[data-action="show-highlights"]')) {
       document.querySelector('.reading-settings')?.removeAttribute('open');
       await drive.ready; updateList(); listDialog.showModal();
     }
     const editId = event.target.closest('[data-note-edit], [data-note-id]');
-    if (editId && window.getSelection()?.isCollapsed) {
+    if (editId && window.getSelection()?.isCollapsed && !document.body.classList.contains('reader-selecting')) {
       const item = drive.items.find((x) => x.id === (editId.dataset.noteEdit || editId.dataset.noteId));
       if (item) openEditor(item);
     }
@@ -174,5 +154,5 @@ export function initHighlights({ getContext, toast }) {
     else toast('લખાણ બદલાયું હોવાથી હાઇલાઇટની જગ્યા મળી નથી. નોંધોની યાદીમાં મૂળ લખાણ ઉપલબ્ધ છે.');
     pendingFocus = '';
   }
-  return { attach() { toolbar.hidden = true; draft = null; paint(); if (pendingFocus && document.querySelector('#reader-body')) focusMark(); } };
+  return { attach() { selection.clear(); paint(); if (pendingFocus && document.querySelector('#reader-body')) focusMark(); } };
 }
