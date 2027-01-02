@@ -138,8 +138,12 @@ const indexPage = (book, items, empty) => `
     <div class="book-index__page">
       <span class="book-index__ribbon" aria-hidden="true"></span>
       <div class="book-index__ornament" aria-hidden="true"><span></span><svg viewBox="0 0 48 24" fill="none"><path d="M4 12h10m20 0h10M24 2l10 10-10 10-10-10L24 2Z"/><path d="m24 7 5 5-5 5-5-5 5-5Z"/></svg><span></span></div>
-      <div class="list book-index__contents">${items || emptyResult(empty)}</div>
-      <div class="book-index__end" aria-hidden="true"><span></span>◆<span></span></div>
+      <div class="book-index__window"><div class="list book-index__contents">${items || emptyResult(empty)}</div></div>
+      <div class="book-index__pagination" role="group" aria-label="અનુક્રમણિકાનાં પાનાં" hidden>
+        <button type="button" data-index-page="prev" aria-label="અગાઉનું પાનું">${icon('chevron-right')}</button>
+        <span class="book-index__position" role="status" aria-live="polite" aria-atomic="true"></span>
+        <button type="button" data-index-page="next" aria-label="આગળનું પાનું">${icon('chevron-right')}</button>
+      </div>
     </div>
   </nav>`;
 

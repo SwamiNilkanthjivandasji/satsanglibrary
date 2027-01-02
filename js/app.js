@@ -7,6 +7,7 @@ import { initPwa } from './pwa.js';
 import { runSearch, MIN_LENGTH } from './search.js';
 import { initHighlights } from './highlights.js';
 import { initReaderSwipe } from './swipe.js';
+import { initIndexPages } from './index-pages.js';
 
 const $ = (sel) => document.querySelector(sel);
 const viewEl = $('#view');
@@ -118,6 +119,7 @@ const readerSwipe = initReaderSwipe({
     return ui.readerView({ book, chapterIndex: route.c, subIndex: route.s, prefs: state.prefs, highlight: '' }).html;
   },
 });
+const indexPages = initIndexPages();
 
 function render({ scroll = true } = {}) {
   const route = parseRoute();
@@ -217,6 +219,7 @@ function render({ scroll = true } = {}) {
   }
   lastReaderKey = readerKey;
   highlights.attach();
+  indexPages.attach();
 
   // શોધમાંથી આવ્યા હોઈએ તો પહેલા મળેલા શબ્દ પર લઈ જાઓ
   if (readerOpen && route.h && !route.p && !route.resume) {

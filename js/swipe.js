@@ -20,8 +20,8 @@ export function curlGeometry(sourceX, width, progress, direction = 'next') {
     shade: Math.sin(angle) * 0.18 + (1 - Math.cos(angle)) * 0.045, fold: direction === 'prev' ? w - fold : fold, radius };
 }
 
-export function initReaderSwipe({ getPreview = () => '' } = {}) {
-  let start = null, activeTurn = null;
+export function initReaderSwipe({ getPreview = () => '', rootSelector = '.reader', paperSelector = '.paper', allowLinks = false, navigate = (to) => location.replace(to) } = {}) {
+  let start = null, activeTurn = null, suppressClickUntil = 0;
   const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function dispose(turn = activeTurn) {
     if (!turn) return;
@@ -38,7 +38,7 @@ export function initReaderSwipe({ getPreview = () => '' } = {}) {
     return clone;
   }
   function createTurn(reader, direction) {
-    const paper = reader.querySelector('.paper');
+    const paper = reader.querySelector(paperSelector);
     if (!paper || reducedMotion()) return null;
     const rect = paper.getBoundingClientRect();
     const toolbar = reader.querySelector('.reader__toolbar')?.getBoundingClientRect();
@@ -46,12 +46,13 @@ export function initReaderSwipe({ getPreview = () => '' } = {}) {
     const height = Math.min(window.innerHeight - top, rect.bottom - top);
     if (height <= 0 || rect.width <= 0) return null;
     const stage = document.createElement('div'); stage.className = `page-turn-stage page-turn-stage--${direction}`;
+    if (reader.classList.contains('book-index')) stage.classList.add('book-index', 'book-index--paged');
     stage.setAttribute('aria-hidden', 'true'); stage.inert = true;
     Object.assign(stage.style, { left: `${rect.left}px`, top: `${top}px`, width: `${rect.width}px`, height: `${height}px` });
     const under = document.createElement('div'); under.className = 'page-turn-under';
     const template = document.createElement('template');
     template.innerHTML = getPreview(reader.dataset[direction]);
-    const incoming = template.content.querySelector('.paper');
+    const incoming = template.content.querySelector(paperSelector);
     if (incoming) under.append(paperCopy(incoming));
     const shadow = document.createElement('div'); shadow.className = 'page-turn-shadow';
     const sheet = document.createElement('div'); sheet.className = 'page-turn-sheet';
@@ -110,19 +111,19 @@ export function initReaderSwipe({ getPreview = () => '' } = {}) {
       if (commit && turn.reader.isConnected) {
         turn.committed = true;
         turn.timeout = setTimeout(() => dispose(turn), 1200);
-        location.replace(turn.to);
+        navigate(turn.to);
       } else dispose(turn);
     };
     turn.frame = requestAnimationFrame(tick);
   }
   document.addEventListener('touchstart', (event) => {
-    const reader = event.target.closest('.reader');
+    const reader = event.target.closest(rootSelector);
     start = null;
     if (activeTurn || !reader || event.touches.length !== 1 || document.querySelector('dialog[open], .reading-settings[open]') ||
-      document.body.classList.contains('reader-selecting') || event.target.closest('a, button, input, select, textarea, summary, [data-note-id]') || !window.getSelection()?.isCollapsed) return;
+      document.body.classList.contains('reader-selecting') || event.target.closest(`${allowLinks ? '' : 'a, '}button, input, select, textarea, summary, [data-note-id]`) || !window.getSelection()?.isCollapsed) return;
     const touch = event.touches[0];
     start = { x: touch.clientX, y: touch.clientY, time: performance.now(), reader,
-      width: reader.querySelector('.paper')?.getBoundingClientRect().width || reader.getBoundingClientRect().width };
+      width: reader.querySelector(paperSelector)?.getBoundingClientRect().width || reader.getBoundingClientRect().width };
   }, { passive: true });
   document.addEventListener('touchmove', (event) => {
     if (!start) return;
@@ -130,6 +131,7 @@ export function initReaderSwipe({ getPreview = () => '' } = {}) {
     const touch = event.touches[0], dx = touch.clientX - start.x, dy = touch.clientY - start.y;
     if (!activeTurn && Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { start = null; return; }
     if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    if (allowLinks) suppressClickUntil = performance.now() + 700;
     const direction = start.lockedDirection || (dx < 0 ? 'next' : 'prev');
     if (!start.reader.dataset[direction]) return;
     const progress = Math.abs(dx) / Math.max(1, start.width);
@@ -152,8 +154,19 @@ export function initReaderSwipe({ getPreview = () => '' } = {}) {
     if (activeTurn?.direction !== direction) dispose();
     const turn = activeTurn || createTurn(gesture.reader, direction);
     if (turn) finishTurn(turn, true);
-    else location.replace(to);
+    else navigate(to);
   }, { passive: true });
+  if (allowLinks) document.addEventListener('click', (event) => {
+    if (performance.now() < suppressClickUntil && event.target.closest(rootSelector)) { event.preventDefault(); event.stopImmediatePropagation(); }
+  }, true);
   window.addEventListener('resize', () => { start = null; dispose(); });
-  return { rendered() { if (activeTurn) { const turn = activeTurn; requestAnimationFrame(() => dispose(turn)); } } };
+  return {
+    rendered() { if (activeTurn) { const turn = activeTurn; requestAnimationFrame(() => dispose(turn)); } },
+    turnTo(reader, direction) {
+      if (activeTurn || !reader?.dataset[direction]) return;
+      const turn = createTurn(reader, direction);
+      if (turn) finishTurn(turn, true);
+      else navigate(reader.dataset[direction]);
+    },
+  };
 }
