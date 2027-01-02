@@ -123,27 +123,10 @@ export const notFoundView = () => `
 
 const emptyResult = (text) => `<div class="panel panel--center"><p class="panel__title">${text}</p></div>`;
 
-// Match each index to the cloth colour of its book cover. Unknown books use green.
-const bookInks = {
-  'અક્ષરાનંદ_સ્વામીની_વાતો': '#244b42',
-  'વચનામૃત': '#8c302b',
-  'કચ્છ_લીલા-ભુજ': '#a16c29',
-  'અદ્ભુતાનંદ_સ્વામીની_વાતો': '#344d6b',
-  'ગુણાતીતાનંદ_સ્વામીની_વાતો': '#6a384b',
-  'ગોપાળાનંદ_સ્વામીની_વાતો': '#75613b',
-  'પરચા_પ્રકરણ': '#7b492d',
-};
 const indexPage = (book, items, empty) => `
-  <nav class="book-index" style="--book-ink:${bookInks[book.file.replace(/\.xml$/i, '')] || '#244b42'}" aria-label="અનુક્રમણિકા">
+  <nav class="book-index" aria-label="અનુક્રમણિકા">
     <div class="book-index__page">
-      <span class="book-index__ribbon" aria-hidden="true"></span>
-      <div class="book-index__ornament" aria-hidden="true"><span></span><svg viewBox="0 0 48 24" fill="none"><path d="M4 12h10m20 0h10M24 2l10 10-10 10-10-10L24 2Z"/><path d="m24 7 5 5-5 5-5-5 5-5Z"/></svg><span></span></div>
-      <div class="book-index__window"><div class="list book-index__contents">${items || emptyResult(empty)}</div></div>
-      <div class="book-index__pagination" role="group" aria-label="અનુક્રમણિકાનાં પાનાં" hidden>
-        <button type="button" data-index-page="prev" aria-label="અગાઉનું પાનું">${icon('chevron-right')}</button>
-        <span class="book-index__position" role="status" aria-live="polite" aria-atomic="true"></span>
-        <button type="button" data-index-page="next" aria-label="આગળનું પાનું">${icon('chevron-right')}</button>
-      </div>
+      <div class="list book-index__contents">${items || emptyResult(empty)}</div>
     </div>
   </nav>`;
 
