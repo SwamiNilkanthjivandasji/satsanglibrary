@@ -1,7 +1,28 @@
 import { esc } from './util.js';
 import { DriveHighlights } from './drive.js';
 import { locateAnnotation } from './annotation-data.js';
-import { offlineAvailability, requestPersistence } from './store.js';
+import { requestPersistence } from './store.js';
+
+const noteIcon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+const noteDate = new Intl.DateTimeFormat('gu', { day: 'numeric', month: 'short' });
+
+export function renderHighlightList(items, { query = '', filter = 'all' } = {}) {
+  const q = query.trim().toLocaleLowerCase('gu');
+  const shown = items.filter((item) => (filter !== 'notes' || item.note?.trim()) &&
+    (!q || [item.bookTitle, item.title, item.quote, item.note].some((text) => String(text || '').toLocaleLowerCase('gu').includes(q))))
+    .sort((a, b) => b.updatedAt - a.updatedAt);
+  if (!shown.length) return `<div class="highlights-empty">${noteIcon(filter === 'notes' ? 'note' : 'highlight')}<p>${q ? 'કોઈ પરિણામ નથી' : filter === 'notes' ? 'હજુ નોંધો નથી' : 'હજુ હાઇલાઇટ્સ નથી'}</p></div>`;
+  return shown.map((item) => {
+    const date = new Date(item.updatedAt), validDate = Number.isFinite(date.getTime());
+    return `
+    <article class="highlight-card highlight-card--${['yellow', 'green', 'pink'].includes(item.color) ? item.color : 'yellow'}">
+      <header class="highlight-card__head">${noteIcon('book-open')}<h3>${esc(item.bookTitle)}</h3><button type="button" data-note-edit="${esc(item.id)}" aria-label="નોંધમાં ફેરફાર" title="નોંધમાં ફેરફાર">${noteIcon('edit')}</button></header>
+      <a class="highlight-card__link" href="${esc(item.route)}" data-note-open="${esc(item.id)}"><blockquote>${esc(item.quote)}</blockquote><span class="highlight-card__chapter">${esc(item.title)}${noteIcon('chevron-right')}</span></a>
+      ${item.note?.trim() ? `<div class="highlight-card__note">${noteIcon('note')}<p>${esc(item.note)}</p></div>` : ''}
+      <footer class="highlight-card__foot"><span class="highlight-card__color" aria-label="${item.color === 'green' ? 'લીલો' : item.color === 'pink' ? 'ગુલાબી' : 'પીળો'}"></span>${validDate ? `<time datetime="${date.toISOString()}">${esc(noteDate.format(date))}</time>` : ''}</footer>
+    </article>`;
+  }).join('');
+}
 
 export function paintHighlights(body, records) {
   if (!body) return;
@@ -36,29 +57,40 @@ export function initHighlights({ getContext, toast }) {
   const toolbar = document.querySelector('#selection-tools');
   const listDialog = document.querySelector('#highlights-dialog');
   const editor = document.querySelector('#highlight-editor');
-  let draft = null, editing = null, selectionTimer, pendingFocus = '';
+  let draft = null, editing = null, selectionTimer, pendingFocus = '', filter = 'all', returnToList = false;
   let drive;
   const currentItems = () => drive.items.filter((item) => item.key === getContext()?.key);
   function paint() { paintHighlights(document.querySelector('#reader-body'), currentItems()); }
   function updateList() {
-    const items = [...drive.items].sort((a, b) => b.updatedAt - a.updatedAt);
-    document.querySelector('#drive-status').textContent = `${drive.profile?.email ? `${drive.profile.email} · ` : ''}${drive.status}`;
-    document.querySelector('#drive-connect').textContent = drive.connected ? 'હવે sync કરો' : 'Google સાથે જોડાઓ';
+    const items = drive.items;
+    const busy = drive.syncing || drive.connecting;
+    const cloudSaved = drive.connected && drive.status === 'Google Driveમાં સેવ છે';
+    document.querySelector('#drive-status').textContent = busy ? 'સેવ થાય છે…' : cloudSaved ? 'Driveમાં સેવ' : drive.profile ? 'સિંક બાકી' : 'ઉપકરણમાં સેવ';
+    document.querySelector('.notes-sync').dataset.state = drive.error ? 'error' : busy ? 'busy' : cloudSaved ? 'cloud' : 'local';
+    document.querySelector('#drive-connect span').textContent = drive.connected ? 'સિંક કરો' : 'Google જોડો';
+    document.querySelector('#drive-connect').setAttribute('aria-label', drive.connected ? 'હવે sync કરો' : 'Google સાથે જોડાઓ');
     document.querySelector('#drive-connect').disabled = drive.syncing || drive.connecting;
     document.querySelector('#drive-disconnect').hidden = !drive.profile;
-    document.querySelector('#highlight-list').innerHTML = items.length ? items.map((item) => `
-      <article class="saved-highlight saved-highlight--${item.color}">
-        <a href="${esc(item.route)}" data-note-open="${esc(item.id)}"><span class="saved-highlight__book">${esc(item.bookTitle)} · ${esc(item.title)}</span><blockquote>${esc(item.quote)}</blockquote>${item.note ? `<p>${esc(item.note)}</p>` : ''}</a>
-        <button type="button" data-note-edit="${esc(item.id)}">નોંધ / ફેરફાર</button>
-      </article>`).join('') : '<p class="highlights-empty">વાંચતી વખતે લખાણ પસંદ કરો અને રંગ પસંદ કરીને હાઇલાઇટ કરો. તમારી નોંધો અહીં દેખાશે.</p>';
+    document.querySelector('#drive-email').textContent = drive.profile?.email || '';
+    document.querySelector('#drive-email').hidden = !drive.profile?.email;
+    document.querySelector('#drive-error').textContent = drive.error || '';
+    document.querySelector('#drive-error').hidden = !drive.error;
+    document.querySelector('#highlights-count').textContent = items.length;
+    document.querySelector('#notes-all-count').textContent = items.length;
+    document.querySelector('#notes-written-count').textContent = items.filter((item) => item.note?.trim()).length;
+    document.querySelectorAll('[data-note-filter]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.noteFilter === filter)));
+    document.querySelector('#highlight-list').innerHTML = renderHighlightList(items, { query: document.querySelector('#highlight-search').value, filter });
   }
   drive = new DriveHighlights({ onChange: () => { if (drive) { paint(); if (listDialog.open) updateList(); } } });
   window.addEventListener('online', () => { if (drive.connected) drive.sync().catch(() => {}); });
 
   function openEditor(item) {
+    returnToList = listDialog.open;
     editing = item;
     document.querySelector('#highlight-error').textContent = '';
     document.querySelector('#highlight-quote').textContent = item.quote;
+    document.querySelector('#highlight-quote').dataset.color = item.color || 'yellow';
+    document.querySelector('#highlight-editor-context').textContent = `${item.bookTitle} · ${item.title}`;
     document.querySelector('#highlight-note').value = item.note || '';
     editor.querySelector(`input[name="highlight-color"][value="${item.color || 'yellow'}"]`).checked = true;
     document.querySelector('#highlight-delete').hidden = !drive.items.some((x) => x.id === item.id);
@@ -70,7 +102,7 @@ export function initHighlights({ getContext, toast }) {
       await drive.put(item);
       requestPersistence();
       window.getSelection()?.removeAllRanges(); draft = null; toolbar.hidden = true;
-      paint(); toast(drive.connected ? 'હાઇલાઇટ સેવ થયું · Drive sync ચાલુ છે' : 'હાઇલાઇટ આ ઉપકરણમાં સેવ થયું');
+      paint();
       return true;
     } catch (error) { if (editor.open) document.querySelector('#highlight-error').textContent = error.message; toast(error.message); return false; }
   }
@@ -99,9 +131,6 @@ export function initHighlights({ getContext, toast }) {
     if (event.target.closest('[data-action="show-highlights"]')) {
       document.querySelector('.reading-settings')?.removeAttribute('open');
       await drive.ready; updateList(); listDialog.showModal();
-      offlineAvailability().then(({ saved, total }) => {
-        document.querySelector('#offline-status').textContent = total ? `આ ઉપકરણમાં ${saved}/${total} પુસ્તકો ઓફલાઇન ઉપલબ્ધ છે.` : 'ઓફલાઇન વાંચવા માટે પુસ્તકો એક વખત લોડ થવા દો.';
-      });
     }
     const editId = event.target.closest('[data-note-edit], [data-note-id]');
     if (editId && window.getSelection()?.isCollapsed) {
@@ -124,13 +153,20 @@ export function initHighlights({ getContext, toast }) {
   });
   document.querySelector('#highlight-delete').addEventListener('click', async () => {
     if (!editing) return;
-    try { await drive.remove(editing.id); editor.close(); editing = null; paint(); toast('હાઇલાઇટ દૂર થયું'); } catch (error) { toast(error.message); }
+    try { await drive.remove(editing.id); editor.close(); editing = null; paint(); } catch (error) { document.querySelector('#highlight-error').textContent = error.message; }
   });
   document.querySelector('#drive-connect').addEventListener('click', () => {
     const work = drive.connected ? drive.sync() : drive.connect();
-    work.catch((error) => { document.querySelector('#drive-status').textContent = error.message; toast(error.message); });
+    work.catch((error) => { document.querySelector('#drive-error').textContent = error.message; document.querySelector('#drive-error').hidden = false; });
   });
-  document.querySelector('#drive-disconnect').addEventListener('click', () => drive.disconnect().catch((error) => toast(error.message)));
+  document.querySelector('#drive-disconnect').addEventListener('click', () => drive.disconnect().then(() => { document.querySelector('.notes-account').open = false; }).catch((error) => toast(error.message)));
+  document.querySelector('#highlight-search').addEventListener('input', updateList);
+  document.querySelectorAll('[data-note-filter]').forEach((button) => button.addEventListener('click', () => { filter = button.dataset.noteFilter; updateList(); }));
+  editor.addEventListener('change', (event) => { if (event.target.name === 'highlight-color') document.querySelector('#highlight-quote').dataset.color = event.target.value; });
+  editor.addEventListener('close', () => {
+    editing = null;
+    if (returnToList) { returnToList = false; updateList(); listDialog.showModal(); }
+  });
   function focusMark() {
     if (!pendingFocus) return;
     const mark = [...document.querySelectorAll('[data-note-id]')].find((el) => el.dataset.noteId === pendingFocus);

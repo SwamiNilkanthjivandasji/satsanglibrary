@@ -15,7 +15,7 @@ export class DriveHighlights {
     try { this.profile = JSON.parse(prefs.get('sp.google.profile', 'null')); } catch { this.profile = null; }
     if (!this.profile?.sub || !/^[\w-]+$/.test(this.profile.sub)) this.profile = null;
     this.owner = this.profile ? `google.${this.profile.sub}` : 'guest';
-    this.records = []; this.token = ''; this.expires = 0; this.epoch = 0; this.syncing = false; this.again = false;
+    this.records = []; this.token = ''; this.expires = 0; this.epoch = 0; this.syncing = false; this.again = false; this.error = '';
     this.status = this.clientId ? (this.profile ? 'ફરી જોડાઓ' : 'આ ઉપકરણમાં સેવ થાય છે') : 'Google સેટઅપ બાકી છે · આ ઉપકરણમાં સેવ થાય છે';
     const initialOwner = this.owner;
     this.ready = this.cache.get(cacheKey(initialOwner)).then((items) => {
@@ -58,7 +58,7 @@ export class DriveHighlights {
       return Promise.reject(new Error('Google લોડ થઈ રહ્યું છે. થોડી ક્ષણ પછી ફરી જોડાઓ.'));
     }
     if (this.connecting) return Promise.reject(new Error('Google સાથે જોડાઈ રહ્યું છે. થોડી રાહ જુઓ.'));
-    this.connecting = true; this.status = 'Google સાથે જોડાઈ રહ્યું છે…'; this.changed();
+    this.connecting = true; this.error = ''; this.status = 'Google સાથે જોડાઈ રહ્યું છે…'; this.changed();
     const version = ++this.epoch;
     return new Promise((resolve, reject) => {
       const client = google.accounts.oauth2.initTokenClient({ client_id: this.clientId, scope: `openid email ${SCOPE}`,
@@ -96,7 +96,7 @@ export class DriveHighlights {
       });
       client.requestAccessToken({ prompt: 'select_account' });
     }).catch((error) => {
-      if (version === this.epoch) this.status = error.message;
+      if (version === this.epoch) { this.status = error.message; this.error = error.message; }
       throw error;
     }).finally(() => {
       if (version === this.epoch) { this.connecting = false; this.changed(); }
@@ -104,7 +104,7 @@ export class DriveHighlights {
   }
   async disconnect() {
     ++this.epoch; this.token = ''; this.expires = 0; this.profile = null;
-    this.connecting = false;
+    this.connecting = false; this.error = '';
     const version = this.epoch;
     this.owner = 'guest'; this.records = []; prefs.set('sp.google.profile', '');
     const guest = await this.cache.get(cacheKey('guest'));
@@ -115,7 +115,7 @@ export class DriveHighlights {
   async sync() {
     if (this.syncing) { this.again = true; return; }
     if (!this.connected) { this.status = 'sync કરવા Google સાથે ફરી જોડાઓ'; this.changed(); return; }
-    this.syncing = true; this.status = 'Google Driveમાં sync થાય છે…'; this.changed();
+    this.syncing = true; this.error = ''; this.status = 'Google Driveમાં sync થાય છે…'; this.changed();
     const epoch = this.epoch, token = this.token;
     const call = async (url, options = {}) => {
       if (epoch !== this.epoch) throw new Error('એકાઉન્ટ બદલાઈ ગયું છે.');
@@ -166,7 +166,7 @@ export class DriveHighlights {
       }
       if (epoch === this.epoch) { this.status = 'Google Driveમાં સેવ છે'; this.changed(); }
     } catch (error) {
-      if (epoch === this.epoch) { this.status = error.message; this.changed(); }
+      if (epoch === this.epoch) { this.status = error.message; this.error = error.message; this.changed(); }
       throw error;
     } finally {
       this.syncing = false;

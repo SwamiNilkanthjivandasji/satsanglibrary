@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { indexTitle, readerView } from '../js/ui.js';
-import { swipeDirection, pageTurnTransform } from '../js/swipe.js';
+import { swipeDirection, curlGeometry } from '../js/swipe.js';
+import { renderHighlightList } from '../js/highlights.js';
 import { CONFIG } from '../js/config.js';
 import { mergeAnnotations, locateAnnotation } from '../js/annotation-data.js';
 
@@ -16,11 +17,37 @@ test('horizontal swipes navigate; scroll, long-press, selection and pinch do not
   assert.equal(swipeDirection({ ...swipe, dx: 120 }), 'prev');
   for (const change of [{ dy: 100 }, { dx: 60 }, { elapsed: 900 }, { elapsed: 10 }, { selected: true }, { fingers: 2 }]) assert.equal(swipeDirection({ ...swipe, ...change }), null);
 });
-test('book page turns fold in opposite directions and clamp gesture progress', () => {
-  assert.equal(pageTurnTransform('next', 1), 'rotateY(-155deg)');
-  assert.equal(pageTurnTransform('prev', 1), 'rotateY(155deg)');
-  assert.equal(pageTurnTransform('next', -1), 'rotateY(0deg)');
-  assert.equal(pageTurnTransform('next', 5), pageTurnTransform('next', 1));
+test('crossing 70 percent commits slow swipes and keeps the direction locked on release', () => {
+  assert.equal(swipeDirection({ dx: -281, dy: 5, width: 400, elapsed: 2200 }), 'next');
+  assert.equal(swipeDirection({ dx: 280, dy: 5, width: 400, elapsed: 2200 }), 'prev');
+  assert.equal(swipeDirection({ dx: -279, dy: 5, width: 400, elapsed: 2200 }), null);
+  assert.equal(swipeDirection({ dx: -20, dy: 60, width: 400, elapsed: 4000, lockedDirection: 'next' }), 'next');
+  assert.equal(swipeDirection({ dx: -281, dy: 5, width: 400, elapsed: 2200, selected: true }), null);
+  assert.equal(swipeDirection({ dx: -281, dy: 5, width: 400, elapsed: 2200, fingers: 2 }), null);
+});
+test('curl follows a continuous curved surface, mirrors in reverse and fully clears the next page', () => {
+  for (const x of [10, 90, 180, 270, 350]) {
+    const flat = curlGeometry(x, 360, 0); assert.equal(flat.x, x); assert.equal(flat.z, 0);
+    const next = curlGeometry(x, 360, 0.4), prev = curlGeometry(360 - x, 360, 0.4, 'prev');
+    assert.ok(Math.abs(prev.x - (360 - next.x)) < 0.001);
+    assert.ok(Math.abs(prev.angle + next.angle) < 0.001);
+    assert.ok(curlGeometry(x, 360, 1).x < 0);
+  }
+  const middle = curlGeometry(160, 360, 0.4);
+  assert.ok(middle.z > 0 && Math.abs(middle.angle) > 0 && Math.abs(middle.angle) < 180);
+});
+test('highlight cards keep notes distinct, filter saved text and escape imported text', () => {
+  const records = [
+    {id:'one',route:'#/b/test/0',bookTitle:'વચનામૃત',title:'પ્રકરણ',quote:'પસંદ કરેલું લખાણ',note:'વ્યક્તિગત નોંધ',color:'green',updatedAt:100},
+    {id:'two',route:'#/b/test/1',bookTitle:'પુસ્તક',title:'બીજું પ્રકરણ',quote:'<script>alert(1)</script>',note:'',color:'pink',updatedAt:200},
+  ];
+  const all = renderHighlightList(records);
+  assert.match(all,/highlight-card__note/); assert.match(all,/highlight-card--green/);
+  assert.doesNotMatch(all,/<script>/); assert.match(all,/&lt;script&gt;/);
+  assert.doesNotMatch(renderHighlightList(records,{filter:'notes'}),/data-note-open="two"/);
+  assert.match(renderHighlightList(records,{query:'વ્યક્તિગત'}),/data-note-open="one"/);
+  assert.doesNotMatch(renderHighlightList(records,{query:'વ્યક્તિગત'}),/data-note-open="two"/);
+  assert.match(renderHighlightList(records,{query:'કશુંનથી'}),/કોઈ પરિણામ નથી/);
 });
 test('reader defaults are 20px and final verse paragraphs render without boxes', () => {
   assert.equal(CONFIG.font.mobileDefault, 20); assert.equal(CONFIG.font.desktopDefault, 20);

@@ -29,6 +29,11 @@
       <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></symbol>
       <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></symbol>
       <symbol id="i-highlight" viewBox="0 0 24 24"><path d="m14 3 7 7-10 10H4v-7L14 3ZM11 6l7 7M3 22h18M4 16l4 4"/></symbol>
+      <symbol id="i-edit" viewBox="0 0 24 24"><path d="m16 3 5 5-12 12H4v-5L16 3ZM13 6l5 5"/></symbol>
+      <symbol id="i-note" viewBox="0 0 24 24"><path d="M14 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9l-7 7ZM14 21v-7h7M7 8h10M7 12h4"/></symbol>
+      <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a5 5 0 1 1 0-10 7 7 0 0 1 13 3 3.5 3.5 0 0 1-1 7H7Z"/></symbol>
+      <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></symbol>
       <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol>
       <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
       <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
@@ -119,23 +124,25 @@
     <button type="button" class="highlight-swatch highlight-swatch--pink" data-highlight-color="pink" aria-label="ગુલાબી હાઇલાઇટ કરો" title="ગુલાબી"></button>
     <button type="button" data-highlight-note>નોંધ ઉમેરો</button>
   </div>
-  <dialog id="highlights-dialog" class="notes-dialog" aria-labelledby="highlights-title">
-    <header class="notes-dialog__head"><h2 id="highlights-title">મારા હાઇલાઇટ્સ</h2><button type="button" data-close-highlights aria-label="બંધ કરો">×</button></header>
-    <section class="drive-account" aria-label="Google Drive સાથે સેવ કરો">
-      <p id="drive-status" role="status"></p>
-      <div class="drive-account__actions"><button id="drive-connect" class="btn btn--primary" type="button">Google સાથે જોડાઓ</button><button id="drive-disconnect" class="btn" type="button" hidden>લોગઆઉટ</button></div>
-      <p class="drive-account__help">જોડાયા પછી તમારી નોંધો તમારા પોતાના Google Driveમાં ખાનગી રીતે સેવ થશે. <a href="privacy.html" target="_blank" rel="noopener">ગોપનીયતા</a></p>
-    </section>
-    <p id="offline-status" class="drive-account__help" role="status"></p>
+  <dialog id="highlights-dialog" class="notes-dialog notes-library" aria-labelledby="highlights-title">
+    <header class="notes-dialog__head"><span class="notes-dialog__mark"><svg class="icon" aria-hidden="true"><use href="#i-highlight"/></svg></span><h2 id="highlights-title">મારા હાઇલાઇટ્સ</h2><span id="highlights-count" class="notes-count">0</span><button class="notes-close" type="button" data-close-highlights aria-label="બંધ કરો"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+    <div class="notes-sync" aria-label="Google Drive">
+      <span class="notes-sync__state"><span id="drive-dot" class="notes-sync__dot"></span><span id="drive-status" role="status">ઉપકરણમાં સેવ</span></span>
+      <button id="drive-connect" class="notes-sync__button" type="button"><svg class="icon" aria-hidden="true"><use href="#i-cloud"/></svg><span>Google જોડો</span></button>
+      <details class="notes-account"><summary aria-label="એકાઉન્ટ વિકલ્પો"><svg class="icon" aria-hidden="true"><use href="#i-more"/></svg></summary><div class="notes-account__menu"><span id="drive-email" hidden></span><a href="privacy.html" target="_blank" rel="noopener">ગોપનીયતા</a><button id="drive-disconnect" type="button" hidden>લોગઆઉટ</button></div></details>
+    </div>
+    <p id="drive-error" class="notes-error" role="alert" hidden></p>
+    <div class="notes-filters"><div class="notes-tabs" role="group" aria-label="સાચવેલી સામગ્રી"><button type="button" data-note-filter="all" aria-pressed="true">બધાં <span id="notes-all-count">0</span></button><button type="button" data-note-filter="notes" aria-pressed="false">નોંધો <span id="notes-written-count">0</span></button></div><label class="notes-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="highlight-search" type="search" aria-label="હાઇલાઇટ્સમાં શોધો" placeholder="શોધો…" autocomplete="off"></label></div>
     <div id="highlight-list"></div>
   </dialog>
-  <dialog id="highlight-editor" class="notes-dialog" aria-labelledby="highlight-editor-title">
-    <header class="notes-dialog__head"><h2 id="highlight-editor-title">હાઇલાઇટ અને નોંધ</h2><button type="button" data-close-editor aria-label="બંધ કરો">×</button></header>
+  <dialog id="highlight-editor" class="notes-dialog note-editor" aria-labelledby="highlight-editor-title">
+    <header class="notes-dialog__head"><span class="notes-dialog__mark"><svg class="icon" aria-hidden="true"><use href="#i-note"/></svg></span><h2 id="highlight-editor-title">હાઇલાઇટ અને નોંધ</h2><button class="notes-close" type="button" data-close-editor aria-label="બંધ કરો"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+    <p id="highlight-editor-context" class="note-editor__context"></p>
     <blockquote id="highlight-quote"></blockquote>
-    <fieldset class="highlight-colors"><legend>હાઇલાઇટનો રંગ</legend><label><input type="radio" name="highlight-color" value="yellow" checked>પીળો</label><label><input type="radio" name="highlight-color" value="green">લીલો</label><label><input type="radio" name="highlight-color" value="pink">ગુલાબી</label></fieldset>
-    <label for="highlight-note">તમારી નોંધ</label><textarea id="highlight-note" rows="4" maxlength="2000" placeholder="અહીં તમારી નોંધ લખો…"></textarea>
+    <fieldset class="highlight-colors"><legend>રંગ</legend><label class="note-color note-color--yellow"><input type="radio" name="highlight-color" value="yellow" checked><span>પીળો</span></label><label class="note-color note-color--green"><input type="radio" name="highlight-color" value="green"><span>લીલો</span></label><label class="note-color note-color--pink"><input type="radio" name="highlight-color" value="pink"><span>ગુલાબી</span></label></fieldset>
+    <label class="note-editor__label" for="highlight-note">તમારી નોંધ</label><textarea id="highlight-note" rows="4" maxlength="2000" placeholder="નોંધ લખો…"></textarea>
     <p id="highlight-error" role="alert"></p>
-    <div class="notes-dialog__actions"><button id="highlight-save" class="btn btn--primary" type="button">સેવ કરો</button><button id="highlight-delete" class="btn" type="button" hidden>હાઇલાઇટ દૂર કરો</button></div>
+    <div class="notes-dialog__actions"><button id="highlight-delete" class="note-editor__delete" type="button" aria-label="હાઇલાઇટ દૂર કરો" hidden><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>દૂર કરો</button><button id="highlight-save" class="btn btn--primary" type="button"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>સેવ કરો</button></div>
   </dialog>
   <script type="module" src="js/app.js"></script>
 </body>
