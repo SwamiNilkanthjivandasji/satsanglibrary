@@ -784,66 +784,96 @@ button {
 }
 
 /* ---------- પેનલ / સ્કેલેટન ---------- */
-/* Cover-coloured binding, gold rules and a quiet paper surface for the index. */
+/* An opened volume with cloth binding, layered paper and a typeset index. */
 .book-index {
-  max-width: 58rem;
-  margin-inline: auto;
-  padding: 8px 8px 8px 12px;
-  border-radius: 4px 12px 12px 4px;
-  background: var(--book-ink);
-  box-shadow: 0 8px 25px #2e1d1212, inset 4px 0 0 #0002;
+  --index-rule: color-mix(in srgb, var(--book-ink) 22%, var(--border));
+  --index-ink: color-mix(in srgb, var(--book-ink) 65%, var(--text));
+  position: relative;
+  max-width: 60rem;
+  margin: 1rem auto 2.5rem;
+  padding: 6px 10px 9px 15px;
+  border-radius: 5px 12px 12px 5px;
+  background: linear-gradient(90deg, #0004, transparent 14px), var(--book-ink);
+  box-shadow: 0 18px 40px #20150d18, 0 3px 7px #20150d15;
 }
 .book-index__page {
   position: relative;
-  padding: 1.1rem 1.5rem;
-  border: 1px solid #c9a86a;
-  border-radius: 2px 6px 6px 2px;
-  background: linear-gradient(90deg, #af864418, transparent 35px), var(--paper);
-  box-shadow: inset -3px 0 0 var(--bg-2);
+  min-height: 23rem;
+  padding: 1.8rem clamp(1rem, 4vw, 3rem) 1.5rem;
+  border: 1px solid var(--index-rule);
+  border-radius: 2px 7px 18px 2px;
+  background: linear-gradient(90deg, #00000012, transparent 18px, #ffffff06 55%, transparent), var(--paper);
+  box-shadow: inset 6px 0 12px -10px #0009, 2px 3px 0 var(--paper), 3px 5px 0 var(--border);
 }
-.book-index__page::before,
 .book-index__page::after {
-  content: '✧';
-  display: block;
-  color: #a58349;
-  text-align: center;
-  line-height: 1;
-  font-size: 1.3rem;
-  padding-block: 0.2rem 0.65rem;
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 0 0 16px 0;
+  background: linear-gradient(135deg, transparent 47%, var(--border) 49%, var(--bg-2) 52%, var(--paper) 75%);
+  pointer-events: none;
 }
-.book-index__page::after { padding-block: 0.65rem 0.2rem; }
-.book-index .list { gap: 0; }
+.book-index__ribbon { position: absolute; top: -1px; right: clamp(1.2rem, 4vw, 3.2rem); width: 17px; height: 30px; background: linear-gradient(90deg, #ffffff25, transparent 40%, #0002), var(--book-ink); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); }
+.book-index__ornament, .book-index__end { display: flex; justify-content: center; align-items: center; gap: 0.7rem; color: var(--index-ink); opacity: 0.65; pointer-events: none; }
+.book-index__ornament { margin: 0 auto 1.6rem; }
+.book-index__ornament svg { width: 44px; height: 24px; stroke: currentColor; stroke-width: 1; }
+.book-index__ornament > span { height: 1px; width: clamp(32px, 8vw, 76px); background: linear-gradient(90deg, transparent, currentColor); }
+.book-index__ornament > span:last-child { transform: rotate(180deg); }
+.book-index__end { margin-top: 1.6rem; font-size: 0.5rem; }
+.book-index__end > span { height: 1px; width: 24px; background: var(--index-rule); }
+.book-index .book-index__contents { display: block; }
 .book-index .list-item {
-  gap: 0.85rem;
-  padding: 0.9rem 0.25rem;
+  display: grid;
+  grid-template-columns: 2.3rem minmax(0, 1fr) 14px;
+  align-items: baseline;
+  gap: 0.75rem;
+  min-height: 58px;
+  padding: 0.8rem 0.3rem;
   border: 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--book-ink) 17%, var(--border));
-  border-radius: 0;
+  border-radius: 5px;
   background: transparent;
   box-shadow: none;
-  transition: background-color 0.15s;
+  break-inside: avoid;
+  transition: background-color 0.18s;
 }
-.book-index .list-item:last-child { border-bottom: 0; }
+.book-index .list-item + .list-item { border-top: 1px solid color-mix(in srgb, var(--index-rule) 45%, transparent); }
 .book-index .list-item:hover,
 .book-index .list-item:focus-visible { background: color-mix(in srgb, var(--book-ink) 7%, transparent); }
+.book-index .list-item:focus-visible { outline: 2px solid var(--index-ink); outline-offset: 2px; }
 .book-index .list-item__num {
-  width: 2rem;
-  height: 2rem;
-  background: color-mix(in srgb, var(--book-ink) 9%, var(--paper));
-  border: 1px solid color-mix(in srgb, var(--book-ink) 20%, var(--border));
-  border-radius: 50%;
-  color: color-mix(in srgb, var(--book-ink) 65%, var(--text));
-  font-size: 1.05rem;
+  display: block;
+  align-self: baseline;
+  width: auto;
+  height: auto;
+  padding-right: 0.5rem;
+  background: transparent;
+  border: 0;
+  border-right: 1px solid var(--index-rule);
+  border-radius: 0;
+  color: var(--index-ink);
+  font-size: 1.3rem;
   font-weight: 500;
+  line-height: 1.5;
+  text-align: center;
 }
-.book-index .list-item__title { font-size: 1.2rem; font-weight: 500; line-height: 1.65; }
-.book-index .list-item__go { width: 1rem; color: color-mix(in srgb, var(--book-ink) 55%, var(--text-2)); }
+.book-index .list-item__body { display: flex; align-items: baseline; gap: 0.5rem; min-width: 0; }
+.book-index .list-item__body::after { content: ''; flex: 1; min-width: 12px; border-bottom: 1px dotted var(--index-rule); }
+.book-index .list-item__title { flex: 0 1 auto; min-width: 0; font-size: 1.25rem; font-weight: 400; line-height: 1.55; overflow-wrap: anywhere; }
+.book-index .list-item__go { width: 13px; height: 13px; color: var(--index-ink); opacity: 0.55; align-self: center; }
+@media (min-width: 960px) {
+  .book-index__contents { column-count: 2; column-gap: 3rem; column-rule: 1px solid var(--index-rule); }
+  .book-index__contents > .panel { column-span: all; }
+}
 @media (max-width: 639px) {
-  .book-index { padding: 5px 5px 5px 9px; }
-  .book-index__page { padding: 0.65rem 0.7rem; }
-  .book-index .list-item { gap: 0.65rem; padding-block: 0.85rem; }
-  .book-index .list-item__title { font-size: 1.15rem; }
-  .book-index .list-item__num { width: 1.7rem; height: 1.7rem; font-size: 1rem; }
+  .book-index { margin-top: 0.5rem; padding: 4px 7px 7px 10px; }
+  .book-index__page { padding: 1.4rem 0.8rem 1.25rem 1rem; }
+  .book-index__ornament { margin-bottom: 1rem; }
+  .book-index .list-item { grid-template-columns: 1.9rem minmax(0, 1fr) 12px; gap: 0.55rem; padding: 0.8rem 0.15rem; }
+  .book-index .list-item__title { font-size: 1.2rem; }
+  .book-index .list-item__num { font-size: 1.2rem; padding-right: 0.3rem; }
 }
 .panel {
   padding: 1.5rem;

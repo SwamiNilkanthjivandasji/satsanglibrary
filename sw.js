@@ -6,7 +6,7 @@
  *    સ્થાનિક ભુજમંદિર હરિ ફોન્ટ PRECACHE માં પણ છે જેથી ઓફલાઇન ઉપલબ્ધ રહે.
  * CACHE_VERSION બદલવાથી જૂની cache સાફ થાય. ફાઇલ યાદી બદલાય તો PRECACHE પણ સુધારવી.
  */
-const CACHE_VERSION = 'v12';
+const CACHE_VERSION = 'v13';
 const SHELL_CACHE = `satsang-shell-${CACHE_VERSION}`;
 const FONT_CACHE = `satsang-fonts-${CACHE_VERSION}`;
 const NETWORK_TIMEOUT_MS = 4000;

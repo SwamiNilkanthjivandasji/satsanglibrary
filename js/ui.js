@@ -135,7 +135,12 @@ const bookInks = {
 };
 const indexPage = (book, items, empty) => `
   <nav class="book-index" style="--book-ink:${bookInks[book.file.replace(/\.xml$/i, '')] || '#244b42'}" aria-label="અનુક્રમણિકા">
-    <div class="book-index__page"><div class="list">${items || emptyResult(empty)}</div></div>
+    <div class="book-index__page">
+      <span class="book-index__ribbon" aria-hidden="true"></span>
+      <div class="book-index__ornament" aria-hidden="true"><span></span><svg viewBox="0 0 48 24" fill="none"><path d="M4 12h10m20 0h10M24 2l10 10-10 10-10-10L24 2Z"/><path d="m24 7 5 5-5 5-5-5 5-5Z"/></svg><span></span></div>
+      <div class="list book-index__contents">${items || emptyResult(empty)}</div>
+      <div class="book-index__end" aria-hidden="true"><span></span>◆<span></span></div>
+    </div>
   </nav>`;
 
 export function chaptersView({ book, query }) {
